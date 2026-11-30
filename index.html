@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>ShiftSync — 10-Person Team Roster</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.4; padding-bottom: 40px; }
+
+    /* Header */
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 1.2rem; font-weight: 700; }
+    .badge {
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      color: #93c5fd;
+    }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    /* Buttons & Inputs */
+    button, select, input, textarea {
+      font-size: 0.88rem;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      background: var(--surface);
+      color: var(--text);
+    }
+    button { cursor: pointer; font-weight: 600; transition: 0.15s; }
+    button:hover { background: #f1f5f9; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-admin { background: #1e293b; color: #f8fafc; border-color: #475569; }
+    .btn-admin.active { background: #f59e0b; color: #0f172a; border-color: #f59e0b; }
+    .btn-danger { background: #fee2e2; color: var(--danger); border-color: #fecaca; }
+    .btn-danger:hover { background: #fecaca; }
+
+    /* Container */
+    .container { max-width: 1280px; margin: 18px auto; padding: 0 16px; }
+
+    /* Toolbar */
+    .toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .nav-group, .view-group, .user-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .current-period { font-weight: 700; font-size: 1rem; min-width: 170px; text-align: center; }
+    .view-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+
+    /* Legend & Stats Bar */
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      font-size: 0.82rem;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+    .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+    /* Shift Colors */
+    .shift-on       { background: #dcfce7; border-left: 4px solid #16a34a; color: #14532d; }
+    .shift-holiday  { background: #fef9c3; border-left: 4px solid #ca8a04; color: #713f12; }
+    .shift-ot       { background: #dbeafe; border-left: 4px solid #2563eb; color: #1e3a8a; }
+    .shift-sick     { background: #ffedd5; border-left: 4px solid #ea580c; color: #7c2d12; }
+    .shift-training { background: #fce7f3; border-left: 4px solid #db2777; color: #831843; }
+
+    .dot-on { background: #16a34a; }
+    .dot-holiday { background: #ca8a04; }
+    .dot-ot { background: #2563eb; }
+    .dot-sick { background: #ea580c; }
+    .dot-training { background: #db2777; }
+
+    /* Calendar / Roster Grids */
+    .board {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+    }
+
+    /* Weekly Matrix Table */
+    table.roster-table { width: 100%; border-collapse: collapse; min-width: 820px; }
+    table.roster-table th, table.roster-table td {
+      border: 1px solid var(--border);
+      padding: 8px;
+      vertical-align: top;
+      text-align: left;
+    }
+    table.roster-table th { background: #f1f5f9; font-size: 0.82rem; font-weight: 700; }
+    .member-cell { min-width: 170px; background: #fafafa; }
+    .member-name { font-weight: 700; font-size: 0.9rem; }
+    .member-role { font-size: 0.76rem; color: var(--muted); }
+    .day-cell { min-width: 130px; height: 86px; cursor: pointer; transition: background 0.1s; }
+    .day-cell:hover { background: #f8fafc; }
+
+    /* Shift Card inside Cell */
+    .shift-card {
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      margin-bottom: 4px;
+      cursor: pointer;
+    }
+    .shift-card strong { display: block; font-size: 0.8rem; }
+    .shift-note {
+      margin-top: 3px;
+      font-size: 0.73rem;
+      opacity: 0.88;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 140px;
+    }
+
+    /* Daily View Cards */
+    .daily-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+      padding: 16px;
+    }
+    .daily-member-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    /* Monthly Grid */
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(120px, 1fr));
+      min-width: 840px;
+    }
+    .month-head {
+      background: #f1f5f9;
+      padding: 8px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      text-align: center;
+    }
+    .month-day {
+      min-height: 115px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 6px;
+      cursor: pointer;
+    }
+    .month-day:hover { background: #f8fafc; }
+    .month-day.other-month { background: #f8fafc; opacity: 0.5; }
+    .month-num { font-weight: 700; font-size: 0.8rem; margin-bottom: 4px; }
+    .mini-pill {
+      font-size: 0.72rem;
+      padding: 2px 5px;
+      border-radius: 4px;
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 440px;
+      padding: 20px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+    }
+    .modal h2 { font-size: 1.1rem; margin-bottom: 12px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    .banner-sync {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>ShiftSync</h1>
+    <span class="badge" id="teamCountBadge">0 / 10 Members</span>
+  </div>
+  <div class="header-actions">
+    <button onclick="copyInviteLink()">Copy Invite Link</button>
+    <button class="btn-primary" onclick="openRegisterModal()">+ Join Team</button>
+    <button class="btn-admin" id="adminToggleBtn" onclick="openAdminModal()">Admin: Locked</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="banner-sync">
+    <span id="syncStatusText">Storage: Local Browser Sync (Ready for Firebase Cloud URL)</span>
+    <button onclick="seedDemoTeam()" style="padding:4px 9px;font-size:0.78rem;">Load Demo Team</button>
+  </div>
+
+  <div class="toolbar">
+    <div class="user-group">
+      <label for="activeUserSelect" style="font-size:0.82rem;font-weight:700;">Acting as:</label>
+      <select id="activeUserSelect" onchange="setActiveUser(this.value)"></select>
+    </div>
+
+    <div class="nav-group">
+      <button onclick="shiftPeriod(-1)">&larr; Prev</button>
+      <button onclick="goToday()">Today</button>
+      <div class="current-period" id="periodLabel">Loading...</div>
+      <button onclick="shiftPeriod(1)">Next &rarr;</button>
+    </div>
+
+    <div class="view-group">
+      <button class="view-btn" data-view="daily" onclick="setView('daily')">Daily</button>
+      <button class="view-btn active" data-view="weekly" onclick="setView('weekly')">Weekly</button>
+      <button class="view-btn" data-view="monthly" onclick="setView('monthly')">Monthly</button>
+    </div>
+  </div>
+
+  <div class="meta-bar">
+    <div class="legend">
+      <span class="legend-item"><i class="dot dot-on"></i> Green: On</span>
+      <span class="legend-item"><i class="dot dot-holiday"></i> Yellow: Holiday</span>
+      <span class="legend-item"><i class="dot dot-ot"></i> Blue: O/T</span>
+      <span class="legend-item"><i class="dot dot-sick"></i> Orange: Sick</span>
+      <span class="legend-item"><i class="dot dot-training"></i> Pink: Training</span>
+    </div>
+    <div id="statsSummary" style="font-weight:700;color:#334155;"></div>
+  </div>
+
+  <div class="board" id="rosterBoard"></div>
+</div>
+
+<!-- Shift Editor Modal -->
+<div class="modal-backdrop" id="shiftModal">
+  <div class="modal">
+    <h2 id="shiftModalTitle">Edit Shift</h2>
+    <input type="hidden" id="editMemberId" />
+    <input type="hidden" id="editDateStr" />
+
+    <div class="form-group">
+      <label>Shift Status</label>
+      <select id="shiftType" onchange="handleShiftTypeDefaults()">
+        <option value="on">On Shift (Green)</option>
+        <option value="holiday">Holiday (Yellow)</option>
+        <option value="ot">O/T - Overtime (Blue)</option>
+        <option value="sick">Sick (Orange)</option>
+        <option value="training">Training (Pink)</option>
+      </select>
+    </div>
+
+    <div class="row-2">
+      <div class="form-group">
+        <label>Start Time</label>
+        <input type="time" id="shiftStart" value="08:00" onchange="autoCalcHours()" />
+      </div>
+      <div class="form-group">
+        <label>Finish Time</label>
+        <input type="time" id="shiftEnd" value="16:30" onchange="autoCalcHours()" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Working Hours (Editable)</label>
+      <input type="number" step="0.25" min="0" max="24" id="shiftHours" value="8.5" />
+    </div>
+
+    <div class="form-group">
+      <label>Shift Notes</label>
+      <textarea id="shiftNote" rows="2" placeholder="e.g. Gate A24 turnaround, handover notes..."></textarea>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-danger" id="deleteShiftBtn" onclick="deleteShift()" style="margin-right:auto;">Remove Shift</button>
+      <button onclick="closeModal('shiftModal')">Cancel</button>
+      <button class="btn-primary" onclick="saveShift()">Save Shift</button>
+    </div>
+  </div>
+</div>
+
+<!-- Registration Modal (Max 10 Users) -->
+<div class="modal-backdrop" id="registerModal">
+  <div class="modal">
+    <h2>Join Team Roster (Max 10)</h2>
+    <p style="font-size:0.82rem;color:var(--muted);margin-bottom:12px;">
+      Enter your full name and job title to claim one of the 10 team slots.
+    </p>
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" id="regName" placeholder="e.g. Alex Mercer" />
+    </div>
+    <div class="form-group">
+      <label>Job Title</label>
+      <input type="text" id="regRole" placeholder="e.g. Ramp Team Lead" />
+    </div>
+    <div class="modal-actions">
+      <button onclick="closeModal('registerModal')">Cancel</button>
+      <button class="btn-primary" onclick="registerMember()">Join Roster</button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Modal -->
+<div class="modal-backdrop" id="adminModal">
+  <div class="modal">
+    <h2>Admin Controls</h2>
+    <div id="adminLockedView">
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;">
+        Enter Admin password to edit any team member's shifts, working hours, or roster slots. (Demo default: <strong>admin123</strong>)
+      </p>
+      <div class="form-group">
+        <label>Admin Password</label>
+        <input type="password" id="adminPassInput" placeholder="Enter password" />
+      </div>
+      <div class="modal-actions">
+        <button onclick="closeModal('adminModal')">Cancel</button>
+        <button class="btn-primary" onclick="unlockAdmin()">Unlock Admin</button>
+      </div>
+    </div>
+
+    <div id="adminUnlockedView" style="display:none;">
+      <p style="font-size:0.82rem;color:#15803d;font-weight:600;margin-bottom:12px;">
+        Admin Mode Active — You can click any cell on the calendar to edit or remove shifts and working hours for all 10 members.
+      </p>
+      <div class="form-group">
+        <label>Change Admin Password</label>
+        <div style="display:flex;gap:8px;">
+          <input type="password" id="newAdminPass" placeholder="New password" />
+          <button onclick="updateAdminPassword()">Update</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Manage Team Members (10 Slots)</label>
+        <div id="adminMemberList" style="max-height:180px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;padding:6px;"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-danger" onclick="lockAdmin()">Lock Admin</button>
+        <button class="btn-primary" onclick="closeModal('adminModal')">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // =========================================================================
+  // OPTIONAL CLOUD SYNC: Paste your Firebase Realtime Database URL below
+  // Example: "https://your-project-id-default-rtdb.europe-west1.firebasedatabase.app"
+  // Leave empty ("") to use automatic local browser storage & cross-tab sync.
+  // =========================================================================
+  const FIREBASE_DB_URL = "https://siftsync-af39b-default-rtdb.europe-west1.firebasedatabase.app";
+
+  const MAX_USERS = 10;
+  const STORAGE_KEY = "shiftsync_v1_state";
+
+  const SHIFT_LABELS = {
+    on: "On",
+    holiday: "Holiday",
+    ot: "O/T",
+    sick: "Sick",
+    training: "Training"
+  };
+
+  let state = {
+    adminPassword: "admin123",
+    members: [], // { id, name, role }
+    shifts: {}   // key: "memberId_YYYY-MM-DD" -> { type, start, end, hours, note }
+  };
+
+  let currentView = "weekly";
+  let anchorDate = new Date();
+  let activeUserId = localStorage.getItem("shiftsync_active_user") || "";
+  let isAdmin = false;
+
+  // --- Initialization ---
+  async function init() {
+    await loadState();
+    if (window.location.hash === "#join" && state.members.length < MAX_USERS) {
+      openRegisterModal();
+    }
+    renderAll();
+
+    // Real-time sync across open tabs or Firebase polling
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        state = JSON.parse(e.newValue);
+        renderAll();
+      }
+    });
+
+    if (FIREBASE_DB_URL) {
+      document.getElementById("syncStatusText").textContent = "Cloud Sync Active: Connected to Firebase";
+      setInterval(async () => {
+        await loadState();
+        renderAll();
+      }, 5000);
+    }
+  }
+
+  async function loadState() {
+    if (FIREBASE_DB_URL) {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/roster.json`);
+        const data = await res.json();
+        if (data) {
+          state = {
+            adminPassword: data.adminPassword || "admin123",
+            members: data.members || [],
+            shifts: data.shifts || {}
+          };
+          return;
+        }
+      } catch (err) {
+        console.warn("Firebase fetch fallback to local:", err);
+      }
+    }
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state = JSON.parse(raw);
+  }
+
+  async function persistState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (FIREBASE_DB_URL) {
+      try {
+        await fetch(`${FIREBASE_DB_URL}/roster.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state)
+        });
+      } catch (err) {
+        console.error("Cloud sync error:", err);
+      }
+    }
+    renderAll();
+  }
+
+  // --- Date Helpers ---
+  function toISODate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function getMonday(d) {
+    const date = new Date(d);
+    const day = date.getDay();
+    const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+    return new Date(date.setDate(diff));
+  }
+
+  function shiftPeriod(delta) {
+    if (currentView === "daily") anchorDate.setDate(anchorDate.getDate() + delta);
+    if (currentView === "weekly") anchorDate.setDate(anchorDate.getDate() + delta * 7);
+    if (currentView === "monthly") anchorDate.setMonth(anchorDate.getMonth() + delta);
+    renderAll();
+  }
+
+  function goToday() {
+    anchorDate = new Date();
+    renderAll();
+  }
+
+  function setView(view) {
+    currentView = view;
+    document.querySelectorAll(".view-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.view === view);
+    });
+    renderAll();
+  }
+
+  // --- User & Admin Management ---
+  function setActiveUser(id) {
+    activeUserId = id;
+    localStorage.setItem("shiftsync_active_user", id);
+    renderAll();
+  }
+
+  function canEditMember(memberId) {
+    return isAdmin || activeUserId === memberId;
+  }
+
+  function openRegisterModal() {
+    if (state.members.length >= MAX_USERS) {
+      alert("This roster is full (10 / 10 team members). Ask Admin to free a slot.");
+      return;
+    }
+    document.getElementById("regName").value = "";
+    document.getElementById("regRole").value = "";
+    document.getElementById("registerModal").classList.add("open");
+  }
+
+  async function registerMember() {
+    if (state.members.length >= MAX_USERS) return alert("Maximum 10 users reached.");
+    const name = document.getElementById("regName").value.trim();
+    const role = document.getElementById("regRole").value.trim();
+    if (!name || !role) return alert("Please enter both Full Name and Job Title.");
+
+    const id = "u_" + Date.now();
+    state.members.push({ id, name, role });
+    activeUserId = id;
+    localStorage.setItem("shiftsync_active_user", id);
+    closeModal("registerModal");
+    await persistState();
+  }
+
+  function copyInviteLink() {
+    const url = window.location.href.split("#")[0] + "#join";
+    navigator.clipboard?.writeText(url);
+    alert("Invite link copied! Share this link so team members can register (up to 10 people):\n\n" + url);
+  }
+
+  function openAdminModal() {
+    document.getElementById("adminLockedView").style.display = isAdmin ? "none" : "block";
+    document.getElementById("adminUnlockedView").style.display = isAdmin ? "block" : "none";
+    if (isAdmin) renderAdminMemberList();
+    document.getElementById("adminModal").classList.add("open");
+  }
+
+  function unlockAdmin() {
+    const pass = document.getElementById("adminPassInput").value;
+    if (pass === state.adminPassword) {
+      isAdmin = true;
+      document.getElementById("adminPassInput").value = "";
+      updateAdminButton();
+      openAdminModal();
+      renderAll();
+    } else {
+      alert("Incorrect Admin password.");
+    }
+  }
+
+  function lockAdmin() {
+    isAdmin = false;
+    updateAdminButton();
+    closeModal("adminModal");
+    renderAll();
+  }
+
+  async function updateAdminPassword() {
+    const np = document.getElementById("newAdminPass").value.trim();
+    if (np.length < 4) return alert("Use at least 4 characters.");
+    state.adminPassword = np;
+    document.getElementById("newAdminPass").value = "";
+    await persistState();
+    alert("Admin password updated.");
+  }
+
+  function updateAdminButton() {
+    const btn = document.getElementById("adminToggleBtn");
+    btn.textContent = isAdmin ? "Admin: Unlocked" : "Admin: Locked";
+    btn.classList.toggle("active", isAdmin);
+  }
+
+  function renderAdminMemberList() {
+    const box = document.getElementById("adminMemberList");
+    if (!state.members.length) {
+      box.innerHTML = "<p style='font-size:0.8rem;color:#64748b;'>No members registered yet.</p>";
+      return;
+    }
+    box.innerHTML = state.members.map(m => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 4px;border-bottom:1px solid #f1f5f9;">
+        <span><strong>${escapeHtml(m.name)}</strong> (${escapeHtml(m.role)})</span>
+        <button class="btn-danger" style="padding:3px 8px;font-size:0.75rem;" onclick="removeMember('${m.id}')">Remove</button>
+      </div>
+    `).join("");
+  }
+
+  async function removeMember(memberId) {
+    if (!isAdmin) return;
+    state.members = state.members.filter(m => m.id !== memberId);
+    Object.keys(state.shifts).forEach(k => {
+      if (k.startsWith(memberId + "_")) delete state.shifts[k];
+    });
+    renderAdminMemberList();
+    await persistState();
+  }
+
+  // --- Shift Editor ---
+  function openShiftEditor(memberId, dateStr) {
+    if (!canEditMember(memberId)) {
+      alert("You can only edit your own shifts unless Admin mode is unlocked.");
+      return;
+    }
+    const member = state.members.find(m => m.id === memberId);
+    const key = `${memberId}_${dateStr}`;
+    const existing = state.shifts[key];
+
+    document.getElementById("editMemberId").value = memberId;
+    document.getElementById("editDateStr").value = dateStr;
+    document.getElementById("shiftModalTitle").textContent = `${member.name} — ${dateStr}`;
+
+    if (existing) {
+      document.getElementById("shiftType").value = existing.type;
+      document.getElementById("shiftStart").value = existing.start || "08:00";
+      document.getElementById("shiftEnd").value = existing.end || "16:30";
+      document.getElementById("shiftHours").value = existing.hours ?? 8.5;
+      document.getElementById("shiftNote").value = existing.note || "";
+      document.getElementById("deleteShiftBtn").style.display = "inline-block";
+    } else {
+      document.getElementById("shiftType").value = "on";
+      document.getElementById("shiftStart").value = "08:00";
+      document.getElementById("shiftEnd").value = "16:30";
+      document.getElementById("shiftHours").value = 8.5;
+      document.getElementById("shiftNote").value = "";
+      document.getElementById("deleteShiftBtn").style.display = "none";
+    }
+    document.getElementById("shiftModal").classList.add("open");
+  }
+
+  function handleShiftTypeDefaults() {
+    const type = document.getElementById("shiftType").value;
+    if (type === "holiday" || type === "sick") {
+      document.getElementById("shiftHours").value = 0;
+    } else {
+      autoCalcHours();
+    }
+  }
+
+  function autoCalcHours() {
+    const s = document.getElementById("shiftStart").value;
+    const e = document.getElementById("shiftEnd").value;
+    if (!s || !e) return;
+    const [sh, sm] = s.split(":").map(Number);
+    const [eh, em] = e.split(":").map(Number);
+    let diff = (eh * 60 + em) - (sh * 60 + sm);
+    if (diff < 0) diff += 24 * 60; // overnight shift support
+    document.getElementById("shiftHours").value = (diff / 60).toFixed(2).replace(/\.00$/, "");
+  }
+
+  async function saveShift() {
+    const memberId = document.getElementById("editMemberId").value;
+    const dateStr = document.getElementById("editDateStr").value;
+    if (!canEditMember(memberId)) return;
+
+    state.shifts[`${memberId}_${dateStr}`] = {
+      type: document.getElementById("shiftType").value,
+      start: document.getElementById("shiftStart").value,
+      end: document.getElementById("shiftEnd").value,
+      hours: parseFloat(document.getElementById("shiftHours").value) || 0,
+      note: document.getElementById("shiftNote").value.trim()
+    };
+    closeModal("shiftModal");
+    await persistState();
+  }
+
+  async function deleteShift() {
+    const memberId = document.getElementById("editMemberId").value;
+    const dateStr = document.getElementById("editDateStr").value;
+    if (!canEditMember(memberId)) return;
+    delete state.shifts[`${memberId}_${dateStr}`];
+    closeModal("shiftModal");
+    await persistState();
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("open");
+  }
+
+  // --- Rendering ---
+  function renderAll() {
+    document.getElementById("teamCountBadge").textContent = `${state.members.length} / ${MAX_USERS} Members`;
+
+    // Populate user selector
+    const sel = document.getElementById("activeUserSelect");
+    if (!state.members.length) {
+      sel.innerHTML = `<option value="">No users yet — Click "+ Join Team"</option>`;
+    } else {
+      if (!state.members.some(m => m.id === activeUserId)) {
+        activeUserId = state.members[0].id;
+      }
+      sel.innerHTML = state.members.map(m =>
+        `<option value="${m.id}" ${m.id === activeUserId ? "selected" : ""}>${escapeHtml(m.name)} (${escapeHtml(m.role)})</option>`
+      ).join("");
+    }
+
+    if (currentView === "daily") renderDaily();
+    if (currentView === "weekly") renderWeekly();
+    if (currentView === "monthly") renderMonthly();
+  }
+
+  function renderDaily() {
+    const dateStr = toISODate(anchorDate);
+    document.getElementById("periodLabel").textContent = anchorDate.toLocaleDateString("en-GB", {
+      weekday: "short", day: "numeric", month: "short", year: "numeric"
+    });
+
+    let onCount = 0, totalHours = 0;
+    const cards = state.members.map(m => {
+      const s = state.shifts[`${m.id}_${dateStr}`];
+      if (s) {
+        if (s.type === "on" || s.type === "ot") onCount++;
+        totalHours += Number(s.hours || 0);
+      }
+      return `
+        <div class="daily-member-card">
+          <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:8px;">
+            <div>
+              <div class="member-name">${escapeHtml(m.name)}</div>
+              <div class="member-role">${escapeHtml(m.role)}</div>
+            </div>
+            ${canEditMember(m.id) ? `<button style="padding:3px 8px;font-size:0.75rem;" onclick="openShiftEditor('${m.id}','${dateStr}')">${s ? "Edit" : "+ Shift"}</button>` : ""}
+          </div>
+          ${s ? `
+            <div class="shift-card shift-${s.type}" onclick="openShiftEditor('${m.id}','${dateStr}')">
+              <strong>${SHIFT_LABELS[s.type]} • ${s.start}–${s.end} (${s.hours}h)</strong>
+              ${s.note ? `<div style="margin-top:4px;font-size:0.78rem;">📝 ${escapeHtml(s.note)}</div>` : ""}
+            </div>
+          ` : `<div style="font-size:0.8rem;color:#94a3b8;padding:8px 0;">No shift scheduled</div>`}
+        </div>
+      `;
+    }).join("");
+
+    document.getElementById("statsSummary").textContent = `Active on Shift: ${onCount} | Scheduled Hours: ${totalHours}h`;
+    document.getElementById("rosterBoard").innerHTML = state.members.length
+      ? `<div class="daily-grid">${cards}</div>`
+      : emptyRosterHtml();
+  }
+
+  function renderWeekly() {
+    const monday = getMonday(anchorDate);
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      return d;
+    });
+
+    document.getElementById("periodLabel").textContent =
+      `${days[0].toLocaleDateString("en-GB", { day: "numeric", month: "short" })} – ${days[6].toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
+
+    if (!state.members.length) {
+      document.getElementById("statsSummary").textContent = "";
+      document.getElementById("rosterBoard").innerHTML = emptyRosterHtml();
+      return;
+    }
+
+    let totalHours = 0;
+    const headCols = days.map(d => {
+      const iso = toISODate(d);
+      const isToday = iso === toISODate(new Date());
+      return `<th style="${isToday ? "background:#dbeafe;color:#1e3a8a;" : ""}">${d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</th>`;
+    }).join("");
+
+    const rows = state.members.map(m => {
+      const cells = days.map(d => {
+        const iso = toISODate(d);
+        const s = state.shifts[`${m.id}_${iso}`];
+        if (s) totalHours += Number(s.hours || 0);
+        return `
+          <td class="day-cell" onclick="openShiftEditor('${m.id}','${iso}')">
+            ${s ? `
+              <div class="shift-card shift-${s.type}">
+                <strong>${SHIFT_LABELS[s.type]} (${s.hours}h)</strong>
+                <div>${s.start}–${s.end}</div>
+                ${s.note ? `<div class="shift-note" title="${escapeHtml(s.note)}">📝 ${escapeHtml(s.note)}</div>` : ""}
+              </div>
+            ` : `<span style="color:#cbd5e1;font-size:0.75rem;">+</span>`}
+          </td>
+        `;
+      }).join("");
+
+      return `
+        <tr>
+          <td class="member-cell">
+            <div class="member-name">${escapeHtml(m.name)}</div>
+            <div class="member-role">${escapeHtml(m.role)}</div>
+          </td>
+          ${cells}
+        </tr>
+      `;
+    }).join("");
+
+    document.getElementById("statsSummary").textContent = `Weekly Team Hours: ${totalHours}h`;
+    document.getElementById("rosterBoard").innerHTML = `
+      <table class="roster-table">
+        <thead><tr><th>Team Member (${state.members.length}/10)</th>${headCols}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+  }
+
+  function renderMonthly() {
+    const year = anchorDate.getFullYear();
+    const month = anchorDate.getMonth();
+    document.getElementById("periodLabel").textContent = anchorDate.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+
+    const firstDay = new Date(year, month, 1);
+    const startGrid = getMonday(firstDay);
+    const cells = Array.from({ length: 35 }, (_, i) => {
+      const d = new Date(startGrid);
+      d.setDate(startGrid.getDate() + i);
+      return d;
+    });
+
+    let monthHours = 0;
+    const headers = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+      .map(h => `<div class="month-head">${h}</div>`).join("");
+
+    const dayBoxes = cells.map(d => {
+      const iso = toISODate(d);
+      const inMonth = d.getMonth() === month;
+      const pills = state.members.map(m => {
+        const s = state.shifts[`${m.id}_${iso}`];
+        if (!s) return "";
+        if (inMonth) monthHours += Number(s.hours || 0);
+        return `<div class="mini-pill shift-${s.type}" onclick="event.stopPropagation();openShiftEditor('${m.id}','${iso}')">
+          <strong>${escapeHtml(m.name.split(" ")[0])}</strong>: ${SHIFT_LABELS[s.type]} (${s.start})
+        </div>`;
+      }).join("");
+
+      return `
+        <div class="month-day ${inMonth ? "" : "other-month"}" onclick="anchorDate=new Date('${iso}');setView('daily')">
+          <div class="month-num">${d.getDate()}</div>
+          ${pills}
+        </div>
+      `;
+    }).join("");
+
+    document.getElementById("statsSummary").textContent = `Monthly Team Hours: ${monthHours}h`;
+    document.getElementById("rosterBoard").innerHTML = `<div class="month-grid">${headers}${dayBoxes}</div>`;
+  }
+
+  function emptyRosterHtml() {
+    return `<div style="padding:36px;text-align:center;color:#64748b;">
+      <p style="margin-bottom:10px;">No team members on the roster yet (0 / 10 slots used).</p>
+      <button class="btn-primary" onclick="openRegisterModal()">+ Add First Team Member</button>
+    </div>`;
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+
+  // Demo Data Seeder
+  async function seedDemoTeam() {
+    if (state.members.length > 0 && !confirm("Replace current roster with sample team data?")) return;
+    const today = toISODate(new Date());
+    const tmrw = new Date(); tmrw.setDate(tmrw.getDate() + 1);
+    const tmrwStr = toISODate(tmrw);
+
+    state.members = [
+      { id: "u_1", name: "Callum Reid", role: "Shift Supervisor" },
+      { id: "u_2", name: "Priya Nair", role: "Cabin Specialist" },
+      { id: "u_3", name: "Liam Gallagher", role: "Exterior Wash Tech" },
+      { id: "u_4", name: "Sofia Kowalska", role: "Flight Deck Tech" }
+    ];
+    state.shifts = {
+      [`u_1_${today}`]: { type: "on", start: "06:00", end: "14:30", hours: 8.5, note: "Morning bank arrivals" },
+      [`u_2_${today}`]: { type: "ot", start: "14:00", end: "22:00", hours: 8, note: "Covering late turnaround" },
+      [`u_3_${today}`]: { type: "holiday", start: "08:00", end: "16:30", hours: 0, note: "Annual leave" },
+      [`u_4_${today}`]: { type: "training", start: "09:00", end: "17:00", hours: 8, note: "Airside safety renewal" },
+      [`u_1_${tmrwStr}`]: { type: "on", start: "06:00", end: "14:30", hours: 8.5, note: "" },
+      [`u_2_${tmrwStr}`]: { type: "sick", start: "08:00", end: "16:30", hours: 0, note: "Called in unwell" }
+    };
+    activeUserId = "u_1";
+    await persistState();
+  }
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+
+  init();
+</script>
+</body>
+</html>
