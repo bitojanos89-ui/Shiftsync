@@ -1,7 +1,13 @@
+<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ShiftSync" />
   <title>ShiftSync — Team Roster</title>
   <link rel="manifest" href="manifest.json" />
   <style>
@@ -80,16 +86,12 @@
     .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
     .btn-primary:hover { background: var(--primary-hover); }
     .btn-admin { background: #1e293b; color: #f8fafc; border-color: #475569; }
+    .btn-admin:hover { background: #334155; }
     .btn-admin.active { background: #f59e0b; color: #0f172a; border-color: #f59e0b; }
     .btn-danger { background: #fee2e2; color: var(--danger); border-color: #fecaca; }
     .btn-danger:hover { background: #fecaca; }
 
-    .pass-wrap {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      width: 100%;
-    }
+    .pass-wrap { display: flex; align-items: center; gap: 6px; width: 100%; }
     .pass-wrap input { flex: 1; }
     .btn-eye {
       background: #f1f5f9;
@@ -201,21 +203,11 @@
       vertical-align: middle;
     }
 
-    .member-header-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 4px;
-    }
+    .member-header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; }
     .member-name { font-weight: 700; font-size: 0.88rem; word-break: break-word; }
     .member-role { font-size: 0.75rem; color: var(--muted); }
 
-    .move-btns {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      flex-shrink: 0;
-    }
+    .move-btns { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; }
     .move-btn {
       min-height: 28px;
       min-width: 30px;
@@ -230,13 +222,7 @@
     .day-cell { min-width: 126px; height: 88px; cursor: pointer; transition: background 0.1s; }
     .day-cell:hover { background: #f8fafc; }
 
-    .shift-card {
-      padding: 7px 8px;
-      border-radius: 6px;
-      font-size: 0.78rem;
-      margin-bottom: 4px;
-      cursor: pointer;
-    }
+    .shift-card { padding: 7px 8px; border-radius: 6px; font-size: 0.78rem; margin-bottom: 4px; cursor: pointer; }
     .shift-card strong { display: block; font-size: 0.8rem; }
     .shift-note {
       margin-top: 3px;
@@ -263,18 +249,9 @@
       gap: 12px;
       padding: 12px;
     }
-    .daily-member-card {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      background: #fff;
-    }
+    .daily-member-card { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: #fff; }
 
-    .month-grid {
-      display: grid;
-      grid-template-columns: repeat(7, minmax(115px, 1fr));
-      min-width: 805px;
-    }
+    .month-grid { display: grid; grid-template-columns: repeat(7, minmax(115px, 1fr)); min-width: 805px; }
     .month-head {
       background: #f1f5f9;
       padding: 8px;
@@ -293,6 +270,7 @@
     }
     .month-day:hover { background: #f8fafc; }
     .month-day.other-month { background: #f8fafc; opacity: 0.5; }
+    .month-day.today { background: #eff6ff; }
     .month-num { font-weight: 700; font-size: 0.82rem; margin-bottom: 4px; }
     .mini-pill {
       font-size: 0.74rem;
@@ -336,26 +314,9 @@
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
-    .admin-member-row {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      margin-bottom: 8px;
-      background: #f8fafc;
-    }
-    .admin-member-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-    .admin-member-controls {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      align-items: center;
-    }
+    .admin-member-row { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; background: #f8fafc; }
+    .admin-member-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .admin-member-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; }
 
     .banner-sync {
       background: #eff6ff;
@@ -371,6 +332,7 @@
       flex-wrap: wrap;
       gap: 8px;
     }
+    .banner-sync.error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
 
     @media (max-width: 640px) {
       header { padding: calc(10px + env(safe-area-inset-top)) 12px 10px; }
@@ -397,7 +359,7 @@
 </header>
 
 <div class="container">
-  <div class="banner-sync">
+  <div class="banner-sync" id="syncBanner">
     <span id="syncStatusText">Storage: Local Browser Sync</span>
     <button onclick="seedDemoTeam()" style="min-height:34px;padding:4px 10px;font-size:0.8rem;">Load Demo Team</button>
   </div>
@@ -444,7 +406,7 @@
     <input type="hidden" id="editDateStr" />
 
     <div class="form-group">
-      <label>Shift Status</label>
+      <label for="shiftType">Shift Status</label>
       <select id="shiftType" onchange="handleShiftTypeDefaults()">
         <option value="on">On Shift (Green)</option>
         <option value="holiday">Holiday (Yellow)</option>
@@ -457,22 +419,22 @@
 
     <div class="row-2">
       <div class="form-group">
-        <label>Start Time</label>
+        <label for="shiftStart">Start Time</label>
         <input type="time" id="shiftStart" value="08:00" onchange="autoCalcHours()" />
       </div>
       <div class="form-group">
-        <label>Finish Time</label>
+        <label for="shiftEnd">Finish Time</label>
         <input type="time" id="shiftEnd" value="16:30" onchange="autoCalcHours()" />
       </div>
     </div>
 
     <div class="form-group">
-      <label>Working Hours (Editable)</label>
+      <label for="shiftHours">Working Hours (Editable)</label>
       <input type="number" step="0.25" min="0" max="24" id="shiftHours" value="8.5" />
     </div>
 
     <div class="form-group">
-      <label>Shift Notes</label>
+      <label for="shiftNote">Shift Notes</label>
       <textarea id="shiftNote" rows="2" placeholder="e.g. Gate A24 turnaround, handover notes..."></textarea>
     </div>
 
@@ -491,11 +453,11 @@
       Enter your full name and job title to claim one of the 10 team slots.
     </p>
     <div class="form-group">
-      <label>Full Name</label>
+      <label for="regName">Full Name</label>
       <input type="text" id="regName" placeholder="e.g. Alex Mercer" />
     </div>
     <div class="form-group">
-      <label>Job Title</label>
+      <label for="regRole">Job Title</label>
       <input type="text" id="regRole" placeholder="e.g. Cabin Specialist" />
     </div>
     <div class="modal-actions">
@@ -514,7 +476,7 @@
         Enter Admin password to assign Team Leaders, organize team members, reorder names, or edit any shift. (Default: <strong>admin123</strong>)
       </p>
       <div class="form-group">
-        <label>Admin Password</label>
+        <label for="adminPassInput">Admin Password</label>
         <div class="pass-wrap">
           <input type="password" id="adminPassInput" placeholder="Enter password" onkeydown="if(event.key==='Enter')unlockAdmin()" />
           <button type="button" class="btn-eye" onclick="togglePassVisibility('adminPassInput', this)">Show</button>
@@ -532,7 +494,7 @@
       </p>
 
       <div class="form-group">
-        <label>Change Admin Password</label>
+        <label for="newAdminPass">Change Admin Password</label>
         <div class="pass-wrap">
           <input type="password" id="newAdminPass" placeholder="New password" />
           <button type="button" class="btn-eye" onclick="togglePassVisibility('newAdminPass', this)">Show</button>
@@ -558,6 +520,7 @@
 
   const MAX_USERS = 10;
   const STORAGE_KEY = "shiftsync_v1_state";
+  const POLL_MS = 5000;
 
   const SHIFT_LABELS = {
     on: "On",
@@ -568,16 +531,60 @@
     training: "Training"
   };
 
-  let state = {
-    adminPassword: "admin123",
-    members: [],
-    shifts: {}
-  };
+  let state = { adminPassword: "admin123", members: [], shifts: {} };
 
   let currentView = "weekly";
   let anchorDate = new Date();
-  let activeUserId = localStorage.getItem("shiftsync_active_user") || "";
+  let activeUserId = safeGet("shiftsync_active_user") || "";
   let isAdmin = false;
+  let pendingSaves = 0;
+
+  /* ---------- helpers ---------- */
+
+  function safeGet(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function safeSet(key, val) {
+    try { localStorage.setItem(key, val); } catch (e) { console.warn("localStorage unavailable:", e); }
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+
+  // IDs end up inside inline onclick handlers, so keep them to safe characters only.
+  function cleanId(v) { return String(v ?? "").replace(/[^\w-]/g, ""); }
+
+  function safeType(t) { return SHIFT_LABELS[t] ? t : "on"; }
+
+  function round2(n) { return Math.round(n * 100) / 100; }
+
+  function toISODate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  // Parse YYYY-MM-DD as a LOCAL date (new Date("YYYY-MM-DD") is UTC and can land on the previous day).
+  function parseISO(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function getMonday(d) {
+    const date = new Date(d);
+    const day = date.getDay();
+    const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+    return new Date(date.setDate(diff));
+  }
+
+  function setSyncStatus(text, isError) {
+    document.getElementById("syncStatusText").textContent = text;
+    document.getElementById("syncBanner").classList.toggle("error", Boolean(isError));
+  }
+
+  /* ---------- init ---------- */
 
   async function init() {
     await loadState();
@@ -588,29 +595,44 @@
 
     window.addEventListener("storage", (e) => {
       if (e.key === STORAGE_KEY && e.newValue) {
-        state = normalizeState(JSON.parse(e.newValue));
-        renderAll();
+        try {
+          state = normalizeState(JSON.parse(e.newValue));
+          renderAll();
+        } catch (err) { /* ignore corrupt data */ }
       }
     });
 
+    // Close any modal by tapping the dark backdrop
+    document.querySelectorAll(".modal-backdrop").forEach(b => {
+      b.addEventListener("click", (e) => { if (e.target === b) b.classList.remove("open"); });
+    });
+
     if (FIREBASE_DB_URL) {
-      document.getElementById("syncStatusText").textContent = "Cloud Sync Active: Firebase Connected";
-      setInterval(async () => {
-        if (document.querySelector(".modal-backdrop.open")) return;
-        await loadState();
-        renderAll();
-      }, 5000);
+      setSyncStatus("Cloud Sync Active: Firebase Connected");
+      setInterval(pollRemote, POLL_MS);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) pollRemote(); });
     }
   }
 
+  async function pollRemote() {
+    if (document.hidden || pendingSaves > 0) return;
+    if (document.querySelector(".modal-backdrop.open")) return;
+    const before = JSON.stringify(state);
+    await loadState();
+    if (pendingSaves === 0 && JSON.stringify(state) !== before) renderAll();
+  }
+
   function normalizeState(raw) {
-    const members = (raw.members || []).map(m => ({
-      id: m.id,
-      name: m.name,
-      role: m.role,
+    raw = raw || {};
+    // Firebase can return arrays as objects when indexes have gaps
+    const rawMembers = Array.isArray(raw.members) ? raw.members : Object.values(raw.members || {});
+    const members = rawMembers.filter(Boolean).map(m => ({
+      id: cleanId(m.id),
+      name: String(m.name ?? ""),
+      role: String(m.role ?? ""),
       isTeamLeader: Boolean(m.isTeamLeader),
-      leaderId: m.isTeamLeader ? "" : (m.leaderId || "")
-    }));
+      leaderId: m.isTeamLeader ? "" : cleanId(m.leaderId)
+    })).filter(m => m.id);
     return {
       adminPassword: raw.adminPassword || "admin123",
       members,
@@ -618,38 +640,73 @@
     };
   }
 
+  /* ---------- storage / sync ---------- */
+
   async function loadState() {
     if (FIREBASE_DB_URL) {
       try {
-        const res = await fetch(`${FIREBASE_DB_URL}/roster.json`);
+        const res = await fetch(`${FIREBASE_DB_URL}/roster.json`, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
+        setSyncStatus("Cloud Sync Active: Firebase Connected");
         if (data) {
           state = normalizeState(data);
+          saveLocal();
           return;
         }
       } catch (err) {
         console.warn("Firebase fetch fallback to local:", err);
+        setSyncStatus("Offline — showing locally saved data", true);
       }
     }
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) state = normalizeState(JSON.parse(raw));
+    const raw = safeGet(STORAGE_KEY);
+    if (raw) {
+      try { state = normalizeState(JSON.parse(raw)); } catch (e) { console.warn("Bad local data", e); }
+    }
   }
 
-  async function persistState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    if (FIREBASE_DB_URL) {
-      try {
-        await fetch(`${FIREBASE_DB_URL}/roster.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(state)
-        });
-      } catch (err) {
-        console.error("Cloud sync error:", err);
-      }
-    }
-    renderAll();
+  function saveLocal() {
+    safeSet(STORAGE_KEY, JSON.stringify(state));
   }
+
+  // Low-level cloud write. path "" = whole roster.
+  async function cloud(method, path, body) {
+    if (!FIREBASE_DB_URL) return;
+    pendingSaves++;
+    try {
+      const url = `${FIREBASE_DB_URL}/roster${path ? "/" + path : ""}.json`;
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      setSyncStatus("Cloud Sync Active: Firebase Connected");
+    } catch (err) {
+      console.error("Cloud sync error:", err);
+      setSyncStatus("Cloud sync failed — saved on this device only", true);
+    } finally {
+      pendingSaves--;
+    }
+  }
+
+  // Full-state save (members / admin changes). UI updates first, network second.
+  async function persistState() {
+    saveLocal();
+    renderAll();
+    await cloud("PUT", "", state);
+  }
+
+  // Single-shift saves only touch that one shift, so two people editing
+  // different shifts at the same time no longer overwrite each other.
+  async function persistShift(key) {
+    saveLocal();
+    renderAll();
+    if (state.shifts[key]) await cloud("PUT", `shifts/${key}`, state.shifts[key]);
+    else await cloud("DELETE", `shifts/${key}`);
+  }
+
+  /* ---------- admin ---------- */
 
   function togglePassVisibility(inputId, btn) {
     const inp = document.getElementById(inputId);
@@ -675,20 +732,12 @@
       const team = state.members.filter(m => !m.isTeamLeader && m.leaderId === tl.id);
       assignedIds.add(tl.id);
       team.forEach(m => assignedIds.add(m.id));
-      groups.push({
-        title: `Team Leader: ${tl.name}`,
-        leader: tl,
-        members: [tl, ...team]
-      });
+      groups.push({ title: `Team Leader: ${tl.name}`, leader: tl, members: [tl, ...team] });
     });
 
     const unassigned = state.members.filter(m => !assignedIds.has(m.id));
     if (unassigned.length) {
-      groups.push({
-        title: "Unassigned Team Members",
-        leader: null,
-        members: unassigned
-      });
+      groups.push({ title: "Unassigned Team Members", leader: null, members: unassigned });
     }
     return groups;
   }
@@ -699,13 +748,10 @@
     if (idx === -1) return;
 
     const current = state.members[idx];
+    const groupOf = m => (m.isTeamLeader ? m.id : (m.leaderId || ""));
     const sameGroupIndices = state.members
       .map((m, i) => ({ m, i }))
-      .filter(({ m }) => {
-        const g1 = current.isTeamLeader ? current.id : (current.leaderId || "");
-        const g2 = m.isTeamLeader ? m.id : (m.leaderId || "");
-        return g1 === g2;
-      })
+      .filter(({ m }) => groupOf(current) === groupOf(m))
       .map(x => x.i);
 
     const posInGroup = sameGroupIndices.indexOf(idx);
@@ -713,13 +759,9 @@
     if (targetPos < 0 || targetPos >= sameGroupIndices.length) return;
 
     const swapIdx = sameGroupIndices[targetPos];
-    const temp = state.members[idx];
-    state.members[idx] = state.members[swapIdx];
-    state.members[swapIdx] = temp;
+    [state.members[idx], state.members[swapIdx]] = [state.members[swapIdx], state.members[idx]];
 
-    if (document.getElementById("adminModal").classList.contains("open")) {
-      renderAdminMemberList();
-    }
+    if (document.getElementById("adminModal").classList.contains("open")) renderAdminMemberList();
     await persistState();
   }
 
@@ -731,9 +773,7 @@
     if (isTL) {
       member.leaderId = "";
     } else {
-      state.members.forEach(m => {
-        if (m.leaderId === memberId) m.leaderId = "";
-      });
+      state.members.forEach(m => { if (m.leaderId === memberId) m.leaderId = ""; });
     }
     renderAdminMemberList();
     await persistState();
@@ -746,80 +786,6 @@
     member.leaderId = leaderId;
     renderAdminMemberList();
     await persistState();
-  }
-
-  function toISODate(d) {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
-  }
-
-  function getMonday(d) {
-    const date = new Date(d);
-    const day = date.getDay();
-    const diff = date.getDate() - day + (day === 0 ? -6 : 1);
-    return new Date(date.setDate(diff));
-  }
-
-  function shiftPeriod(delta) {
-    if (currentView === "daily") anchorDate.setDate(anchorDate.getDate() + delta);
-    if (currentView === "weekly") anchorDate.setDate(anchorDate.getDate() + delta * 7);
-    if (currentView === "monthly") anchorDate.setMonth(anchorDate.getMonth() + delta);
-    renderAll();
-  }
-
-  function goToday() {
-    anchorDate = new Date();
-    renderAll();
-  }
-
-  function setView(view) {
-    currentView = view;
-    document.querySelectorAll(".view-btn").forEach(btn => {
-      btn.classList.toggle("active", btn.dataset.view === view);
-    });
-    renderAll();
-  }
-
-  function setActiveUser(id) {
-    activeUserId = id;
-    localStorage.setItem("shiftsync_active_user", id);
-    renderAll();
-  }
-
-  function canEditMember(memberId) {
-    return isAdmin || activeUserId === memberId;
-  }
-
-  function openRegisterModal() {
-    if (state.members.length >= MAX_USERS) {
-      alert("This roster is full (10 / 10 team members). Ask Admin to free a slot.");
-      return;
-    }
-    document.getElementById("regName").value = "";
-    document.getElementById("regRole").value = "";
-    document.getElementById("registerModal").classList.add("open");
-  }
-
-  async function registerMember() {
-    if (state.members.length >= MAX_USERS) return alert("Maximum 10 users reached.");
-    const name = document.getElementById("regName").value.trim();
-    const role = document.getElementById("regRole").value.trim();
-    if (!name || !role) return alert("Please enter both Full Name and Job Title.");
-
-    const id = "u_" + Date.now();
-    state.members.push({ id, name, role, isTeamLeader: false, leaderId: "" });
-    activeUserId = id;
-    localStorage.setItem("shiftsync_active_user", id);
-    closeModal("registerModal");
-    await persistState();
-  }
-
-  function copyInviteLink() {
-    const url = window.location.href.split("#")[0] + "#join";
-    navigator.clipboard?.writeText(url);
-    alert("Invite link copied! Share this link so team members can register (up to 10 people):\n\n" + url);
   }
 
   function openAdminModal() {
@@ -903,7 +869,7 @@
 
           <div class="admin-member-controls">
             <label style="display:flex;align-items:center;gap:6px;font-size:0.8rem;font-weight:600;cursor:pointer;margin:0;">
-              <input type="checkbox" style="width:18px;height:18px;min-height:18px;" ${m.isTeamLeader ? "checked" : ""} onchange="toggleTeamLeader('${m.id}', this.checked)" />
+              <input type="checkbox" style="width:18px;height:18px;min-height:18px;padding:0;" ${m.isTeamLeader ? "checked" : ""} onchange="toggleTeamLeader('${m.id}', this.checked)" />
               Team Leader
             </label>
 
@@ -922,10 +888,10 @@
 
   async function removeMember(memberId) {
     if (!isAdmin) return;
-    state.members = state.members.filter(m => m.id !== memberId);
-    state.members.forEach(m => {
-      if (m.leaderId === memberId) m.leaderId = "";
-    });
+    const m = state.members.find(x => x.id === memberId);
+    if (!m || !confirm(`Remove ${m.name} and all of their shifts?`)) return;
+    state.members = state.members.filter(x => x.id !== memberId);
+    state.members.forEach(x => { if (x.leaderId === memberId) x.leaderId = ""; });
     Object.keys(state.shifts).forEach(k => {
       if (k.startsWith(memberId + "_")) delete state.shifts[k];
     });
@@ -933,21 +899,104 @@
     await persistState();
   }
 
+  /* ---------- navigation ---------- */
+
+  function shiftPeriod(delta) {
+    if (currentView === "daily") anchorDate.setDate(anchorDate.getDate() + delta);
+    if (currentView === "weekly") anchorDate.setDate(anchorDate.getDate() + delta * 7);
+    if (currentView === "monthly") {
+      // Avoid month overflow (e.g. 31 Jan + 1 month -> 3 Mar)
+      const y = anchorDate.getFullYear();
+      const m = anchorDate.getMonth() + delta;
+      const lastDay = new Date(y, m + 1, 0).getDate();
+      anchorDate = new Date(y, m, Math.min(anchorDate.getDate(), lastDay));
+    }
+    renderAll();
+  }
+
+  function goToday() {
+    anchorDate = new Date();
+    renderAll();
+  }
+
+  function setView(view) {
+    currentView = view;
+    document.querySelectorAll(".view-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.view === view);
+    });
+    renderAll();
+  }
+
+  function openDay(iso) {
+    anchorDate = parseISO(iso);
+    setView("daily");
+  }
+
+  function setActiveUser(id) {
+    activeUserId = id;
+    safeSet("shiftsync_active_user", id);
+    renderAll();
+  }
+
+  function canEditMember(memberId) {
+    return isAdmin || activeUserId === memberId;
+  }
+
+  /* ---------- registration ---------- */
+
+  function openRegisterModal() {
+    if (state.members.length >= MAX_USERS) {
+      alert("This roster is full (10 / 10 team members). Ask Admin to free a slot.");
+      return;
+    }
+    document.getElementById("regName").value = "";
+    document.getElementById("regRole").value = "";
+    document.getElementById("registerModal").classList.add("open");
+  }
+
+  async function registerMember() {
+    // Re-check with the freshest data so two people can't both take the last slot
+    await loadState();
+    if (state.members.length >= MAX_USERS) return alert("Maximum 10 users reached.");
+    const name = document.getElementById("regName").value.trim();
+    const role = document.getElementById("regRole").value.trim();
+    if (!name || !role) return alert("Please enter both Full Name and Job Title.");
+
+    const id = "u_" + Date.now() + Math.random().toString(36).slice(2, 5);
+    state.members.push({ id, name, role, isTeamLeader: false, leaderId: "" });
+    activeUserId = id;
+    safeSet("shiftsync_active_user", id);
+    closeModal("registerModal");
+    await persistState();
+  }
+
+  async function copyInviteLink() {
+    const url = window.location.href.split("#")[0] + "#join";
+    try {
+      await navigator.clipboard.writeText(url);
+      alert("Invite link copied! Share this link so team members can register (up to 10 people):\n\n" + url);
+    } catch (e) {
+      prompt("Copy this invite link:", url);
+    }
+  }
+
+  /* ---------- shifts ---------- */
+
   function openShiftEditor(memberId, dateStr) {
     if (!canEditMember(memberId)) {
       alert("You can only edit your own shifts unless Admin mode is unlocked.");
       return;
     }
     const member = state.members.find(m => m.id === memberId);
-    const key = `${memberId}_${dateStr}`;
-    const existing = state.shifts[key];
+    if (!member) return;
+    const existing = state.shifts[`${memberId}_${dateStr}`];
 
     document.getElementById("editMemberId").value = memberId;
     document.getElementById("editDateStr").value = dateStr;
     document.getElementById("shiftModalTitle").textContent = `${member.name} — ${dateStr}`;
 
     if (existing) {
-      document.getElementById("shiftType").value = existing.type;
+      document.getElementById("shiftType").value = safeType(existing.type);
       document.getElementById("shiftStart").value = existing.start || "08:00";
       document.getElementById("shiftEnd").value = existing.end || "16:30";
       document.getElementById("shiftHours").value = existing.hours ?? 8.5;
@@ -981,7 +1030,7 @@
     const [eh, em] = e.split(":").map(Number);
     let diff = (eh * 60 + em) - (sh * 60 + sm);
     if (diff < 0) diff += 24 * 60;
-    document.getElementById("shiftHours").value = (diff / 60).toFixed(2).replace(/\.00$/, "");
+    document.getElementById("shiftHours").value = (diff / 60).toFixed(2).replace(/\.?0+$/, "");
   }
 
   async function saveShift() {
@@ -989,29 +1038,34 @@
     const dateStr = document.getElementById("editDateStr").value;
     if (!canEditMember(memberId)) return;
 
-    state.shifts[`${memberId}_${dateStr}`] = {
+    const hours = parseFloat(document.getElementById("shiftHours").value);
+    const key = `${memberId}_${dateStr}`;
+    state.shifts[key] = {
       type: document.getElementById("shiftType").value,
       start: document.getElementById("shiftStart").value,
       end: document.getElementById("shiftEnd").value,
-      hours: parseFloat(document.getElementById("shiftHours").value) || 0,
+      hours: Number.isFinite(hours) ? Math.min(Math.max(hours, 0), 24) : 0,
       note: document.getElementById("shiftNote").value.trim()
     };
     closeModal("shiftModal");
-    await persistState();
+    await persistShift(key);
   }
 
   async function deleteShift() {
     const memberId = document.getElementById("editMemberId").value;
     const dateStr = document.getElementById("editDateStr").value;
     if (!canEditMember(memberId)) return;
-    delete state.shifts[`${memberId}_${dateStr}`];
+    const key = `${memberId}_${dateStr}`;
+    delete state.shifts[key];
     closeModal("shiftModal");
-    await persistState();
+    await persistShift(key);
   }
 
   function closeModal(id) {
     document.getElementById(id).classList.remove("open");
   }
+
+  /* ---------- rendering ---------- */
 
   function renderAll() {
     document.getElementById("teamCountBadge").textContent = `${state.members.length} / ${MAX_USERS} Members`;
@@ -1051,8 +1105,9 @@
     const html = groups.map(group => {
       const cards = group.members.map(m => {
         const s = state.shifts[`${m.id}_${dateStr}`];
+        const type = s ? safeType(s.type) : "";
         if (s) {
-          if (s.type === "on" || s.type === "ot") onCount++;
+          if (type === "on" || type === "ot") onCount++;
           totalHours += Number(s.hours || 0);
         }
         return `
@@ -1071,8 +1126,8 @@
               </div>
             </div>
             ${s ? `
-              <div class="shift-card shift-${s.type}" onclick="openShiftEditor('${m.id}','${dateStr}')">
-                <strong>${SHIFT_LABELS[s.type]} • ${s.start}–${s.end} (${s.hours}h)</strong>
+              <div class="shift-card shift-${type}" onclick="openShiftEditor('${m.id}','${dateStr}')">
+                <strong>${SHIFT_LABELS[type]} • ${escapeHtml(s.start)}–${escapeHtml(s.end)} (${escapeHtml(s.hours)}h)</strong>
                 ${s.note ? `<div style="margin-top:4px;font-size:0.78rem;">📝 ${escapeHtml(s.note)}</div>` : ""}
               </div>
             ` : `<div style="font-size:0.82rem;color:#94a3b8;padding:8px 0;">No shift scheduled</div>`}
@@ -1086,7 +1141,7 @@
       `;
     }).join("");
 
-    document.getElementById("statsSummary").textContent = `Active on Shift: ${onCount} | Scheduled Hours: ${totalHours}h`;
+    document.getElementById("statsSummary").textContent = `Active on Shift: ${onCount} | Scheduled Hours: ${round2(totalHours)}h`;
     document.getElementById("rosterBoard").innerHTML = html;
   }
 
@@ -1108,9 +1163,9 @@
     }
 
     let totalHours = 0;
+    const todayIso = toISODate(new Date());
     const headCols = days.map(d => {
-      const iso = toISODate(d);
-      const isToday = iso === toISODate(new Date());
+      const isToday = toISODate(d) === todayIso;
       return `<th style="${isToday ? "background:#dbeafe;color:#1e3a8a;" : ""}">${d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</th>`;
     }).join("");
 
@@ -1128,9 +1183,9 @@
           return `
             <td class="day-cell" onclick="openShiftEditor('${m.id}','${iso}')">
               ${s ? `
-                <div class="shift-card shift-${s.type}">
-                  <strong>${SHIFT_LABELS[s.type]} (${s.hours}h)</strong>
-                  <div>${s.start}–${s.end}</div>
+                <div class="shift-card shift-${safeType(s.type)}">
+                  <strong>${SHIFT_LABELS[safeType(s.type)]} (${escapeHtml(s.hours)}h)</strong>
+                  <div>${escapeHtml(s.start)}–${escapeHtml(s.end)}</div>
                   ${s.note ? `<div class="shift-note" title="${escapeHtml(s.note)}">📝 ${escapeHtml(s.note)}</div>` : ""}
                 </div>
               ` : `<span style="color:#cbd5e1;font-size:0.85rem;">+</span>`}
@@ -1162,10 +1217,10 @@
       return groupBanner + rows;
     }).join("");
 
-    document.getElementById("statsSummary").textContent = `Weekly Team Hours: ${totalHours}h`;
+    document.getElementById("statsSummary").textContent = `Weekly Team Hours: ${round2(totalHours)}h`;
     document.getElementById("rosterBoard").innerHTML = `
       <table class="roster-table">
-        <thead><tr><th>Team (${state.members.length}/10)</th>${headCols}</tr></thead>
+        <thead><tr><th>Team (${state.members.length}/${MAX_USERS})</th>${headCols}</tr></thead>
         <tbody>${tbodyHtml}</tbody>
       </table>
     `;
@@ -1178,13 +1233,17 @@
 
     const firstDay = new Date(year, month, 1);
     const startGrid = getMonday(firstDay);
-    const cells = Array.from({ length: 35 }, (_, i) => {
+    const offset = (firstDay.getDay() + 6) % 7;               // Mon = 0
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const weeks = Math.ceil((offset + daysInMonth) / 7);      // 4–6 rows (was fixed at 5, cutting off days)
+    const cells = Array.from({ length: weeks * 7 }, (_, i) => {
       const d = new Date(startGrid);
       d.setDate(startGrid.getDate() + i);
       return d;
     });
 
     let monthHours = 0;
+    const todayIso = toISODate(new Date());
     const headers = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
       .map(h => `<div class="month-head">${h}</div>`).join("");
 
@@ -1197,33 +1256,32 @@
         const s = state.shifts[`${m.id}_${iso}`];
         if (!s) return "";
         if (inMonth) monthHours += Number(s.hours || 0);
-        return `<div class="mini-pill shift-${s.type}" onclick="event.stopPropagation();openShiftEditor('${m.id}','${iso}')">
-          <strong>${escapeHtml(m.name.split(" ")[0])}</strong>: ${SHIFT_LABELS[s.type]} (${s.start})
+        const type = safeType(s.type);
+        return `<div class="mini-pill shift-${type}" onclick="event.stopPropagation();openShiftEditor('${m.id}','${iso}')">
+          <strong>${escapeHtml(m.name.split(" ")[0])}</strong>: ${SHIFT_LABELS[type]} (${escapeHtml(s.start)})
         </div>`;
       }).join("");
 
       return `
-        <div class="month-day ${inMonth ? "" : "other-month"}" onclick="anchorDate=new Date('${iso}');setView('daily')">
+        <div class="month-day ${inMonth ? "" : "other-month"} ${iso === todayIso ? "today" : ""}" onclick="openDay('${iso}')">
           <div class="month-num">${d.getDate()}</div>
           ${pills}
         </div>
       `;
     }).join("");
 
-    document.getElementById("statsSummary").textContent = `Monthly Team Hours: ${monthHours}h`;
+    document.getElementById("statsSummary").textContent = `Monthly Team Hours: ${round2(monthHours)}h`;
     document.getElementById("rosterBoard").innerHTML = `<div class="month-grid">${headers}${dayBoxes}</div>`;
   }
 
   function emptyRosterHtml() {
     return `<div style="padding:36px;text-align:center;color:#64748b;">
-      <p style="margin-bottom:10px;">No team members on the roster yet (0 / 10 slots used).</p>
+      <p style="margin-bottom:10px;">No team members on the roster yet (0 / ${MAX_USERS} slots used).</p>
       <button class="btn-primary" onclick="openRegisterModal()">+ Add First Team Member</button>
     </div>`;
   }
 
-  function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-  }
+  /* ---------- demo data ---------- */
 
   async function seedDemoTeam() {
     if (state.members.length > 0 && !confirm("Replace current roster with sample team data?")) return;
@@ -1246,11 +1304,19 @@
       [`u_2_${tmrwStr}`]: { type: "sick", start: "08:00", end: "16:30", hours: 0, note: "Called in unwell" }
     };
     activeUserId = "u_1";
+    safeSet("shiftsync_active_user", activeUserId);
     await persistState();
   }
 
+  /* ---------- PWA ---------- */
+
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(err => console.warn("SW registration failed:", err));
+    });
   }
 
   init();
+</script>
+</body>
+</html>
