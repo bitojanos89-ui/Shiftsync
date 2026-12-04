@@ -80,7 +80,18 @@
     .topbar-actions {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: 5px;
+    }
+
+    .active-user-select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 7px;
+      font-size: 0.74rem;
+      max-width: 145px;
     }
 
     button {
@@ -102,6 +113,7 @@
     button.purple { background: var(--ot-bg); border-color: var(--ot-border); color: var(--ot-text); }
     button.danger { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
     button.active-mode { background: #d97706; border-color: #fbbf24; color: #fff; }
+    button.admin-open { background: #14532d; border-color: #22c55e; color: #bbf7d0; }
 
     /* View Switcher Pill */
     .view-toggle {
@@ -265,7 +277,7 @@
       }
     }
 
-    /* Monthly 7-Column Calendar Grid (Mobile-Fitted) */
+    /* Monthly 7-Column Calendar Grid */
     .month-weekdays {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -296,14 +308,8 @@
       overflow: hidden;
     }
 
-    .month-cell.other-month {
-      opacity: 0.38;
-    }
-
-    .month-cell.today {
-      border-color: var(--accent);
-    }
-
+    .month-cell.other-month { opacity: 0.38; }
+    .month-cell.today { border-color: var(--accent); }
     .month-cell.highlighted {
       border-color: #fbbf24;
       background: rgba(245, 158, 11, 0.2);
@@ -344,7 +350,6 @@
     }
 
     .day-cell.today { border-color: var(--accent); }
-
     .day-cell.highlighted {
       border-color: #fbbf24;
       background: rgba(245, 158, 11, 0.16);
@@ -439,6 +444,17 @@
     }
     .modal-head h3 { font-size: 0.95rem; }
 
+    .perm-badge {
+      font-size: 0.7rem;
+      padding: 3px 7px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      display: inline-block;
+      background: var(--surface-2);
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+
     .field { margin-bottom: 9px; }
     .field label {
       display: block;
@@ -473,11 +489,18 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 7px;
       padding: 6px 8px;
       font-size: 0.78rem;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
     }
 
     .pw-wrap { display: flex; gap: 6px; }
@@ -496,6 +519,7 @@
       </div>
     </div>
     <div class="topbar-actions">
+      <select id="activeUserSelect" class="active-user-select" title="Active User" onchange="setActiveUser(this.value)"></select>
       <button id="selectModeBtn" onclick="toggleSelectMode()">✨ Select Days</button>
       <button class="primary" onclick="openJoinModal()">+ Join</button>
       <button id="adminBtn" onclick="openAdminModal()">🔒 Admin</button>
@@ -556,11 +580,12 @@
         <button onclick="closeModal('dayModal')">✕</button>
       </div>
 
+      <div id="dayPermBadge" class="perm-badge"></div>
       <div id="dayShiftList" class="day-shift-list"></div>
 
       <div class="field">
         <label>Team Member</label>
-        <select id="editMemberSelect"></select>
+        <select id="editMemberSelect" onchange="preloadMemberShiftForDay()"></select>
       </div>
       <div class="field">
         <label>Status</label>
@@ -600,6 +625,8 @@
         <h3>Fill Highlighted Days / 4-On 4-Off</h3>
         <button onclick="closeModal('bulkModal')">✕</button>
       </div>
+
+      <div id="bulkPermBadge" class="perm-badge"></div>
 
       <div class="field">
         <label>Person</label>
@@ -693,7 +720,7 @@
       </div>
       <div id="adminUnlockedView" style="display:none;">
         <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
-          Admin unlocked. Reorder team members with ▲/▼, toggle [TL] badges, remove members, or edit shifts.
+          Admin unlocked. You can edit any team member's shifts, reorder members with ▲/▼, toggle [TL] badges, or remove members.
         </p>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button onclick="loadDemoTeam()">Reset to Demo Team</button>
@@ -706,6 +733,7 @@
 <script>
   const FIREBASE_DB_URL = "https://siftsync-af30b-default-rtdb.europe-west1.firebasedatabase.app";
   const STORAGE_KEY = "shiftsync_v1_state";
+  const ACTIVE_USER_KEY = "shiftsync_active_user";
   const ADMIN_PIN = "1234";
   const POLL_MS = 12000;
 
@@ -714,7 +742,8 @@
     shifts: {}
   };
 
-  let viewMode = "week"; // "week" | "month"
+  let activeUserId = localStorage.getItem(ACTIVE_USER_KEY) || "";
+  let viewMode = "week";
   let currentMonday = getMonday(new Date());
   let currentMonthDate = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   let filterMemberId = null;
@@ -753,42 +782,47 @@
     dot.className = "sync-dot" + (status ? " " + status : "");
   }
 
+  function canEditMember(targetMemberId) {
+    if (isAdmin) return true;
+    if (!activeUserId) return true;
+    if (targetMemberId === activeUserId) return true;
+    const me = state.members.find(m => m.id === activeUserId);
+    const target = state.members.find(m => m.id === targetMemberId);
+    if (me && me.isTeamLeader && target && target.leaderId === me.id) return true;
+    return false;
+  }
+
+  function getEditableMembers() {
+    if (isAdmin) return state.members;
+    const allowed = state.members.filter(m => canEditMember(m.id));
+    return allowed.length > 0 ? allowed : state.members;
+  }
+
+  function setActiveUser(id) {
+    activeUserId = id;
+    localStorage.setItem(ACTIVE_USER_KEY, id);
+  }
+
+  function renderActiveUserSelect() {
+    const sel = document.getElementById("activeUserSelect");
+    if (!state.members.some(m => m.id === activeUserId) && state.members.length > 0) {
+      activeUserId = state.members[0].id;
+      localStorage.setItem(ACTIVE_USER_KEY, activeUserId);
+    }
+    sel.innerHTML = "";
+    state.members.forEach(m => {
+      const opt = document.createElement("option");
+      opt.value = m.id;
+      opt.textContent = `Me: ${m.name}${m.isTeamLeader ? " [TL]" : ""}`;
+      if (m.id === activeUserId) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
   async function loadState() {
     try {
       setSyncStatus("saving");
-      const res = await fetch(`${FIREBASE_DB_URL}/roster.json`, { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
-      if (data && Array.isArray(data.members) && data.members.length > 0) {
-        state = {
-          ...data,
-          members: data.members,
-          shifts: data.shifts || {}
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } else {
-        const cached = localStorage.getItem(STORAGE_KEY);
-        if (cached) {
-          state = JSON.parse(cached);
-        } else {
-          seedDefaultTeam();
-        }
-      }
-      setSyncStatus("");
-    } catch (err) {
-      console.error(err);
-      setSyncStatus("error");
-      const cached = localStorage.getItem(STORAGE_KEY);
-      if (cached) state = JSON.parse(cached);
-      else seedDefaultTeam();
-    }
-    renderAll();
-  }
-
-  async function pollRemote() {
-    if (isSaving || document.hidden) return;
-    try {
-      const res = await fetch(`${FIREBASE_DB_URL}/roster.json`, { cache: "no-store" });
+      const res = await fetch(`${FIREBASE_DB_URL}/roster.json`, { cache: "no-store" }); if (!res.ok) throw new Error("HTTP " + res.status); const data = await res.json(); if (data && Array.isArray(data.members) && data.members.length > 0) { state = { ...data, members: data.members, shifts: data.shifts \vert{}\vert{} {} }; localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } else { const cached = localStorage.getItem(STORAGE_KEY); if (cached) state = JSON.parse(cached); else seedDefaultTeam(); } setSyncStatus(""); } catch (err) { console.error(err); setSyncStatus("error"); const cached = localStorage.getItem(STORAGE_KEY); if (cached) state = JSON.parse(cached); else seedDefaultTeam(); } renderAll(); }  async function pollRemote() { if (isSaving \vert{}\vert{} document.hidden) return; try { const res = await fetch(`${FIREBASE_DB_URL}/roster.json`, { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
       if (data && Array.isArray(data.members)) {
@@ -805,29 +839,7 @@
     isSaving = true;
     try {
       setSyncStatus("saving");
-      const res = await fetch(`${FIREBASE_DB_URL}/roster.json`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(state)
-      });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      setSyncStatus("");
-    } catch (err) {
-      console.error(err);
-      setSyncStatus("error");
-    } finally {
-      isSaving = false;
-    }
-  }
-
-  function seedDefaultTeam() {
-    const todayStr = toDateStr(new Date());
-    state.members = [
-      { id: "u_1", name: "Callum Reid", role: "Shift Supervisor", isTeamLeader: true, leaderId: "" },
-      { id: "u_2", name: "Priya Nair", role: "Cabin Specialist", isTeamLeader: false, leaderId: "u_1" }
-    ];
-    state.shifts = {
-      [`u_1_${todayStr}`]: { type: "on", start: "06:00", end: "14:30", note: "" }
+      const res = await fetch(`${FIREBASE_DB_URL}/roster.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(state) }); if (!res.ok) throw new Error("HTTP " + res.status); setSyncStatus(""); } catch (err) { console.error(err); setSyncStatus("error"); } finally { isSaving = false; } }  function seedDefaultTeam() { const todayStr = toDateStr(new Date()); state.members = [ { id: "u_1", name: "Callum Reid", role: "Shift Supervisor", isTeamLeader: true, leaderId: "" }, { id: "u_2", name: "Priya Nair", role: "Cabin Specialist", isTeamLeader: false, leaderId: "u_1" } ]; state.shifts = { [`u_1_${todayStr}`]: { type: "on", start: "06:00", end: "14:30", note: "" }
     };
   }
 
@@ -857,6 +869,7 @@
   }
 
   function renderAll() {
+    renderActiveUserSelect();
     renderNameCards();
     renderCalendar();
     updateSelectBanner();
@@ -897,12 +910,7 @@
            </span>`
         : "";
 
-      card.innerHTML = `${tlHtml}<strong>${escapeHtml(m.name)}</strong><span class="role-mini">${escapeHtml(m.role)}</span>${adminControls}`;
-      container.appendChild(card);
-    });
-
-    const activeMember = state.members.find(m => m.id === filterMemberId);
-    filterLabel.textContent = activeMember ? `Showing: ${activeMember.name}` : "Showing: All";
+      card.innerHTML = `${tlHtml}<strong>${escapeHtml(m.name)}</strong><span class="role-mini">${escapeHtml(m.role)}</span>${adminControls}`; container.appendChild(card); });  const activeMember = state.members.find(m => m.id === filterMemberId); filterLabel.textContent = activeMember ? `Showing: ${activeMember.name}` : "Showing: All";
   }
 
   function renderWeekGrid() {
@@ -927,7 +935,7 @@
       if (dateStr === todayStr) cell.classList.add("today");
       if (highlightedDates.has(dateStr)) cell.classList.add("highlighted");
 
-      cell.onclick = () => handleDayTap(dateStr, `${dayNames[i]} ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`);
+      cell.onclick = () => handleDayTap(dateStr, `${dayNames[i]}${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`);
 
       const visibleMembers = filterMemberId
         ? state.members.filter(m => m.id === filterMemberId)
@@ -940,7 +948,7 @@
 
         const tlTag = m.isTeamLeader ? "[TL] " : "";
         const timeStr = shift.type === "on" || shift.type === "ot"
-          ? `${shift.start || "06:00"}–${shift.end || "14:30"}`
+          ? `${shift.start \vert{}\vert{} "06:00"}–${shift.end || "14:30"}`
           : shift.type.toUpperCase();
 
         workersHtml += `
@@ -957,7 +965,7 @@
       cell.innerHTML = `
         <div class="day-head">
           <span>${dayNames[i]}</span>
-          <span class="date-num">${d.getDate()} ${d.toLocaleDateString("en-GB", { month: "short" })}</span>
+          <span class="date-num">${d.getDate()}${d.toLocaleDateString("en-GB", { month: "short" })}</span>
         </div>
         <div class="day-workers">${workersHtml}</div>
       `;
@@ -975,7 +983,7 @@
     periodLabel.textContent = currentMonthDate.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 
     const firstDay = new Date(year, month, 1);
-    const startOffset = (firstDay.getDay() + 6) % 7; // Monday = 0
+    const startOffset = (firstDay.getDay() + 6) % 7;
     const startDate = new Date(year, month, 1 - startOffset);
     const todayStr = toDateStr(new Date());
 
@@ -1005,8 +1013,7 @@
       });
 
       cell.innerHTML = `
-        <div class="month-day-num"><span>${d.getDate()}</span></div>
-        ${pillsHtml}
+        <div class="month-day-num"><span>${d.getDate()}</span></div>${pillsHtml}
       `;
       grid.appendChild(cell);
     }
@@ -1050,6 +1057,9 @@
 
   function openBulkModal() {
     populateMemberDropdown("bulkMemberSelect");
+    document.getElementById("bulkPermBadge").textContent = isAdmin
+      ? "🔓 Admin Mode: Can assign shifts to any team member"
+      : "👤 Standard Mode: Unlock Admin to assign shifts to others";
     const sorted = Array.from(highlightedDates).sort();
     document.getElementById("patternStartDate").value = sorted[0] || toDateStr(new Date());
     document.getElementById("bulkBtnCount").textContent = highlightedDates.size;
@@ -1062,6 +1072,10 @@
       return;
     }
     const memberId = document.getElementById("bulkMemberSelect").value;
+    if (!canEditMember(memberId)) {
+      alert("Unlock Admin first to edit another team member's shifts.");
+      return;
+    }
     const type = document.getElementById("bulkStatusSelect").value;
     const start = document.getElementById("bulkStart").value;
     const end = document.getElementById("bulkEnd").value;
@@ -1087,6 +1101,10 @@
       return;
     }
     const memberId = document.getElementById("bulkMemberSelect").value;
+    if (!canEditMember(memberId)) {
+      alert("Unlock Admin first to edit another team member's shifts.");
+      return;
+    }
     const type = document.getElementById("bulkStatusSelect").value === "off" ? "on" : document.getElementById("bulkStatusSelect").value;
     const start = document.getElementById("bulkStart").value;
     const end = document.getElementById("bulkEnd").value;
@@ -1123,9 +1141,35 @@
   function openDayModal(dateStr, titleText) {
     activeModalDate = dateStr;
     document.getElementById("dayModalTitle").textContent = titleText;
+    document.getElementById("dayPermBadge").textContent = isAdmin
+      ? "🔓 Admin Mode: Tap Edit on any person below to modify their shift"
+      : "👤 Standard Mode: Unlock Admin to edit other people's shifts";
     populateMemberDropdown("editMemberSelect");
+    preloadMemberShiftForDay();
     renderDayShiftList();
     document.getElementById("dayModal").classList.add("open");
+  }
+
+  function loadMemberIntoDayForm(memberId) {
+    const sel = document.getElementById("editMemberSelect");
+    sel.value = memberId;
+    preloadMemberShiftForDay();
+  }
+
+  function preloadMemberShiftForDay() {
+    const memberId = document.getElementById("editMemberSelect").value;
+    const existing = state.shifts[`${memberId}_${activeModalDate}`];
+    if (existing) {
+      document.getElementById("editStatusSelect").value = existing.type || "on";
+      document.getElementById("editStart").value = existing.start || "06:00";
+      document.getElementById("editEnd").value = existing.end || "14:30";
+      document.getElementById("editNote").value = existing.note || "";
+    } else {
+      document.getElementById("editStatusSelect").value = "on";
+      document.getElementById("editStart").value = "06:00";
+      document.getElementById("editEnd").value = "14:30";
+      document.getElementById("editNote").value = "";
+    }
   }
 
   function renderDayShiftList() {
@@ -1137,162 +1181,9 @@
       const shift = state.shifts[`${m.id}_${activeModalDate}`];
       if (!shift || shift.type === "off") return;
       count++;
+      const allowed = canEditMember(m.id);
       const row = document.createElement("div");
       row.className = "day-shift-row";
       row.innerHTML = `
         <div>
-          <strong>${escapeHtml(m.name)}</strong> (${escapeHtml(shift.type.toUpperCase())})
-          <div style="font-size:0.7rem; color:var(--muted);">${escapeHtml(shift.start)}–${escapeHtml(shift.end)} ${escapeHtml(shift.note || "")}</div>
-        </div>
-        <button class="danger" onclick="clearSingleShift('${m.id}')">Remove</button>
-      `;
-      list.appendChild(row);
-    });
-
-    if (count === 0) {
-      list.innerHTML = `<div style="font-size:0.78rem; color:var(--muted);">No shifts scheduled on this day yet.</div>`;
-    }
-  }
-
-  async function saveSingleDayShift() {
-    const memberId = document.getElementById("editMemberSelect").value;
-    const type = document.getElementById("editStatusSelect").value;
-    const start = document.getElementById("editStart").value;
-    const end = document.getElementById("editEnd").value;
-    const note = document.getElementById("editNote").value.trim();
-
-    const key = `${memberId}_${activeModalDate}`;
-    if (type === "off") delete state.shifts[key];
-    else state.shifts[key] = { type, start, end, note };
-
-    renderDayShiftList();
-    renderCalendar();
-    await persistState();
-  }
-
-  async function clearSingleShift(memberId) {
-    delete state.shifts[`${memberId}_${activeModalDate}`];
-    renderDayShiftList();
-    renderCalendar();
-    await persistState();
-  }
-
-  function populateMemberDropdown(selectId) {
-    const sel = document.getElementById(selectId);
-    sel.innerHTML = "";
-    state.members.forEach(m => {
-      const opt = document.createElement("option");
-      opt.value = m.id;
-      opt.textContent = `${m.name}${m.isTeamLeader ? " [TL]" : ""} — ${m.role}`;
-      if (filterMemberId && m.id === filterMemberId) opt.selected = true;
-      sel.appendChild(opt);
-    });
-  }
-
-  /* Join & Admin */
-  function openJoinModal() {
-    document.getElementById("joinModal").classList.add("open");
-  }
-
-  async function addTeamMember() {
-    const name = document.getElementById("regName").value.trim();
-    const role = document.getElementById("regRole").value.trim();
-    const isTeamLeader = document.getElementById("regIsTL").checked;
-    if (!name || !role) {
-      alert("Please enter both Full Name and Job Title.");
-      return;
-    }
-    state.members.push({
-      id: "u_" + Date.now(),
-      name,
-      role,
-      isTeamLeader,
-      leaderId: ""
-    });
-    document.getElementById("regName").value = "";
-    document.getElementById("regRole").value = "";
-    document.getElementById("regIsTL").checked = false;
-    closeModal("joinModal");
-    renderAll();
-    await persistState();
-  }
-
-  function openAdminModal() {
-    document.getElementById("adminLockedView").style.display = isAdmin ? "none" : "block";
-    document.getElementById("adminUnlockedView").style.display = isAdmin ? "block" : "none";
-    document.getElementById("adminModal").classList.add("open");
-  }
-
-  function togglePwVis() {
-    const inp = document.getElementById("adminPinInput");
-    inp.type = inp.type === "password" ? "text" : "password";
-  }
-
-  function unlockAdmin() {
-    const val = document.getElementById("adminPinInput").value.trim();
-    if (val === ADMIN_PIN) {
-      isAdmin = true;
-      document.getElementById("adminBtn").textContent = "🔓 Admin";
-      closeModal("adminModal");
-      renderNameCards();
-    } else {
-      alert("Incorrect PIN (default is 1234).");
-    }
-  }
-
-  function lockAdmin() {
-    isAdmin = false;
-    document.getElementById("adminBtn").textContent = "🔒 Admin";
-    closeModal("adminModal");
-    renderNameCards();
-  }
-
-  async function moveMember(idx, dir) {
-    const target = idx + dir;
-    if (target < 0 || target >= state.members.length) return;
-    const temp = state.members[idx];
-    state.members[idx] = state.members[target];
-    state.members[target] = temp;
-    renderNameCards();
-    await persistState();
-  }
-
-  async function toggleTL(id) {
-    const m = state.members.find(x => x.id === id);
-    if (m) m.isTeamLeader = !m.isTeamLeader;
-    renderAll();
-    await persistState();
-  }
-
-  async function removeMember(id) {
-    if (!confirm("Remove this team member?")) return;
-    state.members = state.members.filter(x => x.id !== id);
-    if (filterMemberId === id) filterMemberId = null;
-    renderAll();
-    await persistState();
-  }
-
-  async function loadDemoTeam() {
-    seedDefaultTeam();
-    closeModal("adminModal");
-    renderAll();
-    await persistState();
-  }
-
-  function closeModal(id) {
-    document.getElementById(id).classList.remove("open");
-  }
-
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
-  }
-
-  setInterval(pollRemote, POLL_MS);
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) pollRemote();
-  });
-
-  loadState();
-</script>
-</body>
-</html>
+          <strong>${escapeHtml(m.name)}</strong> (${escapeHtml(shift.type
