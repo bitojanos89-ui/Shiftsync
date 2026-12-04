@@ -89,7 +89,7 @@
       border: 1px solid var(--border);
       border-radius: 7px;
       padding: 5px 9px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
@@ -102,6 +102,26 @@
     button.purple { background: var(--ot-bg); border-color: var(--ot-border); color: var(--ot-text); }
     button.danger { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
     button.active-mode { background: #d97706; border-color: #fbbf24; color: #fff; }
+
+    /* View Switcher Pill */
+    .view-toggle {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .view-toggle button {
+      border: none;
+      background: transparent;
+      padding: 4px 10px;
+      border-radius: 6px;
+      color: var(--muted);
+    }
+    .view-toggle button.active {
+      background: #0284c7;
+      color: #fff;
+    }
 
     /* Compact Name Cards Strip */
     .roster-strip {
@@ -171,7 +191,7 @@
       font-size: 0.65rem;
     }
 
-    /* Legend + Week Nav */
+    /* Legend + Nav */
     .controls-bar {
       display: flex;
       flex-wrap: wrap;
@@ -215,7 +235,6 @@
     .leg-ot { background: var(--ot-bg); border-color: var(--ot-border); color: var(--ot-text); }
     .leg-leave { background: var(--leave-bg); border-color: var(--leave-border); color: var(--leave-text); }
     .leg-sick { background: var(--sick-bg); border-color: var(--sick-border); color: var(--sick-text); }
-    .leg-off { background: var(--off-bg); border-color: var(--off-border); color: var(--off-text); }
 
     /* Highlight Selection Banner */
     .select-banner {
@@ -246,6 +265,71 @@
       }
     }
 
+    /* Monthly 7-Column Calendar Grid (Mobile-Fitted) */
+    .month-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 3px;
+      margin-bottom: 4px;
+      text-align: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 3px;
+    }
+
+    .month-cell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 3px;
+      min-height: 68px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .month-cell.other-month {
+      opacity: 0.38;
+    }
+
+    .month-cell.today {
+      border-color: var(--accent);
+    }
+
+    .month-cell.highlighted {
+      border-color: #fbbf24;
+      background: rgba(245, 158, 11, 0.2);
+      box-shadow: 0 0 0 1px #fbbf24 inset;
+    }
+
+    .month-day-num {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .month-pill {
+      border-radius: 3px;
+      padding: 1px 3px;
+      font-size: 0.58rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border: 1px solid transparent;
+    }
+
+    /* Shared Day Card Styling */
     .day-cell {
       background: var(--surface);
       border: 1.5px solid var(--border);
@@ -259,9 +343,7 @@
       transition: border-color 0.12s, background 0.12s;
     }
 
-    .day-cell.today {
-      border-color: var(--accent);
-    }
+    .day-cell.today { border-color: var(--accent); }
 
     .day-cell.highlighted {
       border-color: #fbbf24;
@@ -302,11 +384,11 @@
       white-space: nowrap;
     }
 
-    .worker-pill.type-on { background: var(--on-bg); border-color: var(--on-border); color: var(--on-text); }
-    .worker-pill.type-ot { background: var(--ot-bg); border-color: var(--ot-border); color: var(--ot-text); }
-    .worker-pill.type-leave { background: var(--leave-bg); border-color: var(--leave-border); color: var(--leave-text); }
-    .worker-pill.type-sick { background: var(--sick-bg); border-color: var(--sick-border); color: var(--sick-text); }
-    .worker-pill.type-off { background: var(--off-bg); border-color: var(--off-border); color: var(--muted); }
+    .type-on { background: var(--on-bg); border-color: var(--on-border); color: var(--on-text); }
+    .type-ot { background: var(--ot-bg); border-color: var(--ot-border); color: var(--ot-text); }
+    .type-leave { background: var(--leave-bg); border-color: var(--leave-border); color: var(--leave-text); }
+    .type-sick { background: var(--sick-bg); border-color: var(--sick-border); color: var(--sick-text); }
+    .type-off { background: var(--off-bg); border-color: var(--off-border); color: var(--muted); }
 
     .worker-time {
       display: block;
@@ -357,9 +439,7 @@
     }
     .modal-head h3 { font-size: 0.95rem; }
 
-    .field {
-      margin-bottom: 9px;
-    }
+    .field { margin-bottom: 9px; }
     .field label {
       display: block;
       font-size: 0.75rem;
@@ -400,10 +480,7 @@
       font-size: 0.78rem;
     }
 
-    .pw-wrap {
-      display: flex;
-      gap: 6px;
-    }
+    .pw-wrap { display: flex; gap: 6px; }
   </style>
 </head>
 <body>
@@ -411,13 +488,17 @@
   <!-- Top Bar -->
   <div class="topbar">
     <div class="brand">
-      <span id="syncDot" class="sync-dot" title="Synced"></span>
+      <span id="syncDot" class="sync-dot" title="Firebase Connected"></span>
       <span>ShiftSync</span>
+      <div class="view-toggle">
+        <button id="btnWeekView" class="active" onclick="setViewMode('week')">Week</button>
+        <button id="btnMonthView" onclick="setViewMode('month')">Month</button>
+      </div>
     </div>
     <div class="topbar-actions">
-      <button id="selectModeBtn" onclick="toggleSelectMode()">✨ Select Days (4-On/Off)</button>
-      <button class="primary" onclick="openJoinModal()">+ Join Team</button>
-      <button id="adminBtn" onclick="openAdminModal()">🔒 Admin: Locked</button>
+      <button id="selectModeBtn" onclick="toggleSelectMode()">✨ Select Days</button>
+      <button class="primary" onclick="openJoinModal()">+ Join</button>
+      <button id="adminBtn" onclick="openAdminModal()">🔒 Admin</button>
     </div>
   </div>
 
@@ -430,12 +511,12 @@
     <div id="nameCards" class="name-cards"></div>
   </div>
 
-  <!-- Week Navigation & Color Legend -->
+  <!-- Navigation & Color Legend -->
   <div class="controls-bar">
     <div class="week-nav">
-      <button onclick="changeWeek(-1)">◀</button>
-      <span id="weekLabel" class="week-label">Loading...</span>
-      <button onclick="changeWeek(1)">▶</button>
+      <button onclick="navigatePeriod(-1)">◀</button>
+      <span id="periodLabel" class="week-label">Loading...</span>
+      <button onclick="navigatePeriod(1)">▶</button>
       <button onclick="goToday()">Today</button>
     </div>
     <div class="legend">
@@ -448,15 +529,24 @@
 
   <!-- Multi-Day Highlight Action Banner -->
   <div id="selectBanner" class="select-banner">
-    <span id="selectedCountText">Tap days on the calendar to highlight (0 selected)</span>
+    <span id="selectedCountText">Tap calendar days to highlight (0 selected)</span>
     <div style="display:flex; gap:5px;">
-      <button class="primary" onclick="openBulkModal()">Fill Highlighted Days</button>
+      <button class="primary" onclick="openBulkModal()">Fill Highlighted</button>
       <button onclick="clearHighlighted()">Clear</button>
     </div>
   </div>
 
-  <!-- 7-Grid Mobile Weekly Calendar -->
-  <div id="weekGrid" class="week-grid"></div>
+  <!-- Calendar Containers -->
+  <div id="weekContainer">
+    <div id="weekGrid" class="week-grid"></div>
+  </div>
+
+  <div id="monthContainer" style="display:none;">
+    <div class="month-weekdays">
+      <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+    </div>
+    <div id="monthGrid" class="month-grid"></div>
+  </div>
 
   <!-- Day Edit Modal (Tap any day cell) -->
   <div id="dayModal" class="modal-backdrop">
@@ -603,10 +693,10 @@
       </div>
       <div id="adminUnlockedView" style="display:none;">
         <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
-          Admin unlocked. You can now reorder team members with ▲/▼, toggle [TL] badges, remove members, and edit any shift.
+          Admin unlocked. Reorder team members with ▲/▼, toggle [TL] badges, remove members, or edit shifts.
         </p>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button onclick="loadDemoTeam()">Load Demo Team</button>
+          <button onclick="loadDemoTeam()">Reset to Demo Team</button>
           <button class="danger" onclick="lockAdmin()">Lock Admin</button>
         </div>
       </div>
@@ -615,19 +705,24 @@
 
 <script>
   const FIREBASE_DB_URL = "https://siftsync-af30b-default-rtdb.europe-west1.firebasedatabase.app";
+  const STORAGE_KEY = "shiftsync_v1_state";
   const ADMIN_PIN = "1234";
+  const POLL_MS = 12000;
 
   let state = {
     members: [],
     shifts: {}
   };
 
+  let viewMode = "week"; // "week" | "month"
   let currentMonday = getMonday(new Date());
+  let currentMonthDate = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   let filterMemberId = null;
   let isAdmin = false;
   let selectMode = false;
   let highlightedDates = new Set();
   let activeModalDate = null;
+  let isSaving = false;
 
   function getMonday(d) {
     const date = new Date(d);
@@ -661,32 +756,56 @@
   async function loadState() {
     try {
       setSyncStatus("saving");
-      const res = await fetch(`${FIREBASE_DB_URL}/shiftsyncState.json`);
+      const res = await fetch(`${FIREBASE_DB_URL}/roster.json`, { cache: "no-store" });
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
-      if (data && Array.isArray(data.members)) {
-        state.members = data.members;
-        state.shifts = data.shifts || {};
+      if (data && Array.isArray(data.members) && data.members.length > 0) {
+        state = {
+          ...data,
+          members: data.members,
+          shifts: data.shifts || {}
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } else {
-        seedDefaultTeam();
-        await persistState();
+        const cached = localStorage.getItem(STORAGE_KEY);
+        if (cached) {
+          state = JSON.parse(cached);
+        } else {
+          seedDefaultTeam();
+        }
       }
       setSyncStatus("");
     } catch (err) {
       console.error(err);
       setSyncStatus("error");
-      const cached = localStorage.getItem("shiftsync_backup");
+      const cached = localStorage.getItem(STORAGE_KEY);
       if (cached) state = JSON.parse(cached);
       else seedDefaultTeam();
     }
     renderAll();
   }
 
+  async function pollRemote() {
+    if (isSaving || document.hidden) return;
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/roster.json`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && Array.isArray(data.members)) {
+        state = { ...data, members: data.members, shifts: data.shifts || {} };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        setSyncStatus("");
+        renderAll();
+      }
+    } catch (_) {}
+  }
+
   async function persistState() {
-    localStorage.setItem("shiftsync_backup", JSON.stringify(state));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    isSaving = true;
     try {
       setSyncStatus("saving");
-      const res = await fetch(`${FIREBASE_DB_URL}/shiftsyncState.json`, {
+      const res = await fetch(`${FIREBASE_DB_URL}/roster.json`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(state)
@@ -696,33 +815,56 @@
     } catch (err) {
       console.error(err);
       setSyncStatus("error");
+    } finally {
+      isSaving = false;
     }
   }
 
   function seedDefaultTeam() {
     const todayStr = toDateStr(new Date());
-    const tmrw = new Date();
-    tmrw.setDate(tmrw.getDate() + 1);
-    const tmrwStr = toDateStr(tmrw);
-
     state.members = [
       { id: "u_1", name: "Callum Reid", role: "Shift Supervisor", isTeamLeader: true, leaderId: "" },
-      { id: "u_2", name: "Priya Nair", role: "Cabin Specialist", isTeamLeader: false, leaderId: "u_1" },
-      { id: "u_3", name: "Liam Gallagher", role: "Exterior Wash Tech", isTeamLeader: false, leaderId: "u_1" },
-      { id: "u_4", name: "Sofia Kowalska", role: "Flight Deck Tech", isTeamLeader: false, leaderId: "" }
+      { id: "u_2", name: "Priya Nair", role: "Cabin Specialist", isTeamLeader: false, leaderId: "u_1" }
     ];
     state.shifts = {
-      [`u_1_${todayStr}`]: { type: "on", start: "06:00", end: "14:30", note: "" },
-      [`u_2_${todayStr}`]: { type: "on", start: "06:00", end: "14:30", note: "" },
-      [`u_3_${todayStr}`]: { type: "ot", start: "14:00", end: "22:00", note: "O/T Available" },
-      [`u_4_${tmrwStr}`]: { type: "on", start: "07:00", end: "15:30", note: "" }
+      [`u_1_${todayStr}`]: { type: "on", start: "06:00", end: "14:30", note: "" }
     };
+  }
+
+  function setViewMode(mode) {
+    viewMode = mode;
+    document.getElementById("btnWeekView").classList.toggle("active", mode === "week");
+    document.getElementById("btnMonthView").classList.toggle("active", mode === "month");
+    document.getElementById("weekContainer").style.display = mode === "week" ? "block" : "none";
+    document.getElementById("monthContainer").style.display = mode === "month" ? "block" : "none";
+    renderCalendar();
+  }
+
+  function navigatePeriod(delta) {
+    if (viewMode === "week") {
+      currentMonday.setDate(currentMonday.getDate() + delta * 7);
+    } else {
+      currentMonthDate = new Date(currentMonthDate.getFullYear(), currentMonthDate.getMonth() + delta, 1);
+    }
+    renderCalendar();
+  }
+
+  function goToday() {
+    const now = new Date();
+    currentMonday = getMonday(now);
+    currentMonthDate = new Date(now.getFullYear(), now.getMonth(), 1);
+    renderCalendar();
   }
 
   function renderAll() {
     renderNameCards();
-    renderWeekGrid();
+    renderCalendar();
     updateSelectBanner();
+  }
+
+  function renderCalendar() {
+    if (viewMode === "week") renderWeekGrid();
+    else renderMonthGrid();
   }
 
   function renderNameCards() {
@@ -765,7 +907,7 @@
 
   function renderWeekGrid() {
     const grid = document.getElementById("weekGrid");
-    const weekLabel = document.getElementById("weekLabel");
+    const periodLabel = document.getElementById("periodLabel");
     grid.innerHTML = "";
 
     const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -773,7 +915,7 @@
 
     const endOfWeek = new Date(currentMonday);
     endOfWeek.setDate(endOfWeek.getDate() + 6);
-    weekLabel.textContent = `${currentMonday.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} – ${endOfWeek.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
+    periodLabel.textContent = `${currentMonday.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} – ${endOfWeek.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
 
     for (let i = 0; i < 7; i++) {
       const d = new Date(currentMonday);
@@ -785,16 +927,7 @@
       if (dateStr === todayStr) cell.classList.add("today");
       if (highlightedDates.has(dateStr)) cell.classList.add("highlighted");
 
-      cell.onclick = () => {
-        if (selectMode) {
-          if (highlightedDates.has(dateStr)) highlightedDates.delete(dateStr);
-          else highlightedDates.add(dateStr);
-          renderWeekGrid();
-          updateSelectBanner();
-        } else {
-          openDayModal(dateStr, `${dayNames[i]} ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`);
-        }
-      };
+      cell.onclick = () => handleDayTap(dateStr, `${dayNames[i]} ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`);
 
       const visibleMembers = filterMemberId
         ? state.members.filter(m => m.id === filterMemberId)
@@ -832,14 +965,62 @@
     }
   }
 
-  function changeWeek(delta) {
-    currentMonday.setDate(currentMonday.getDate() + delta * 7);
-    renderWeekGrid();
+  function renderMonthGrid() {
+    const grid = document.getElementById("monthGrid");
+    const periodLabel = document.getElementById("periodLabel");
+    grid.innerHTML = "";
+
+    const year = currentMonthDate.getFullYear();
+    const month = currentMonthDate.getMonth();
+    periodLabel.textContent = currentMonthDate.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+
+    const firstDay = new Date(year, month, 1);
+    const startOffset = (firstDay.getDay() + 6) % 7; // Monday = 0
+    const startDate = new Date(year, month, 1 - startOffset);
+    const todayStr = toDateStr(new Date());
+
+    const visibleMembers = filterMemberId
+      ? state.members.filter(m => m.id === filterMemberId)
+      : state.members;
+
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(startDate);
+      d.setDate(d.getDate() + i);
+      const dateStr = toDateStr(d);
+
+      const cell = document.createElement("div");
+      cell.className = "month-cell";
+      if (d.getMonth() !== month) cell.classList.add("other-month");
+      if (dateStr === todayStr) cell.classList.add("today");
+      if (highlightedDates.has(dateStr)) cell.classList.add("highlighted");
+
+      cell.onclick = () => handleDayTap(dateStr, d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }));
+
+      let pillsHtml = "";
+      visibleMembers.forEach(m => {
+        const shift = state.shifts[`${m.id}_${dateStr}`];
+        if (!shift || shift.type === "off") return;
+        const shortName = m.name.split(" ")[0];
+        pillsHtml += `<div class="month-pill type-${escapeHtml(shift.type)}">${escapeHtml(shortName)}</div>`;
+      });
+
+      cell.innerHTML = `
+        <div class="month-day-num"><span>${d.getDate()}</span></div>
+        ${pillsHtml}
+      `;
+      grid.appendChild(cell);
+    }
   }
 
-  function goToday() {
-    currentMonday = getMonday(new Date());
-    renderWeekGrid();
+  function handleDayTap(dateStr, labelText) {
+    if (selectMode) {
+      if (highlightedDates.has(dateStr)) highlightedDates.delete(dateStr);
+      else highlightedDates.add(dateStr);
+      renderCalendar();
+      updateSelectBanner();
+    } else {
+      openDayModal(dateStr, labelText);
+    }
   }
 
   /* Multi-Day Select & 4-On / 4-Off */
@@ -849,7 +1030,7 @@
     btn.classList.toggle("active-mode", selectMode);
     if (!selectMode) highlightedDates.clear();
     updateSelectBanner();
-    renderWeekGrid();
+    renderCalendar();
   }
 
   function updateSelectBanner() {
@@ -864,7 +1045,7 @@
   function clearHighlighted() {
     highlightedDates.clear();
     updateSelectBanner();
-    renderWeekGrid();
+    renderCalendar();
   }
 
   function openBulkModal() {
@@ -929,6 +1110,7 @@
     }
 
     currentMonday = getMonday(baseDate);
+    currentMonthDate = new Date(baseDate.getFullYear(), baseDate.getMonth(), 1);
     closeModal("bulkModal");
     highlightedDates.clear();
     selectMode = false;
@@ -984,14 +1166,14 @@
     else state.shifts[key] = { type, start, end, note };
 
     renderDayShiftList();
-    renderWeekGrid();
+    renderCalendar();
     await persistState();
   }
 
   async function clearSingleShift(memberId) {
     delete state.shifts[`${memberId}_${activeModalDate}`];
     renderDayShiftList();
-    renderWeekGrid();
+    renderCalendar();
     await persistState();
   }
 
@@ -1050,7 +1232,7 @@
     const val = document.getElementById("adminPinInput").value.trim();
     if (val === ADMIN_PIN) {
       isAdmin = true;
-      document.getElementById("adminBtn").textContent = "🔓 Admin: Open";
+      document.getElementById("adminBtn").textContent = "🔓 Admin";
       closeModal("adminModal");
       renderNameCards();
     } else {
@@ -1060,7 +1242,7 @@
 
   function lockAdmin() {
     isAdmin = false;
-    document.getElementById("adminBtn").textContent = "🔒 Admin: Locked";
+    document.getElementById("adminBtn").textContent = "🔒 Admin";
     closeModal("adminModal");
     renderNameCards();
   }
@@ -1104,6 +1286,11 @@
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
+
+  setInterval(pollRemote, POLL_MS);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) pollRemote();
+  });
 
   loadState();
 </script>
