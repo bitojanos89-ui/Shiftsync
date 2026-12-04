@@ -1321,4 +1321,228 @@
     document.getElementById("dayModalTitle").textContent = titleText;
     document.getElementById("dayPermBadge").textContent = isAdmin
       ? "🔓 Admin Mode: Tap Edit on any person below to modify their shift"
-      : "👤 Standard Mode: Unlock Admin to edit other
+      : "👤 Standard Mode: Unlock Admin to edit other people's shifts";
+    populateMemberDropdown("editMemberSelect");
+    preloadMemberShiftForDay();
+    renderDayShiftList();
+    document.getElementById("dayModal").classList.add("open");
+  }
+
+  function loadMemberIntoDayForm(memberId) {
+    const sel = document.getElementById("editMemberSelect");
+    sel.value = memberId;
+    preloadMemberShiftForDay();
+  }
+
+  function preloadMemberShiftForDay() {
+    const memberId = document.getElementById("editMemberSelect").value;
+    const existing = state.shifts[`${memberId}_${activeModalDate}`];
+    if (existing) {
+      document.getElementById("editStatusSelect").value = existing.type || "on";
+      document.getElementById("editStart").value = existing.start || "06:00";
+      document.getElementById("editEnd").value = existing.end || "14:30";
+      document.getElementById("editNote").value = existing.note || "";
+    } else {
+      document.getElementById("editStatusSelect").value = "on";
+      document.getElementById("editStart").value = "06:00";
+      document.getElementById("editEnd").value = "14:30";
+      document.getElementById("editNote").value = "";
+    }
+  }
+
+  function renderDayShiftList() {
+    const list = document.getElementById("dayShiftList");
+    list.innerHTML = "";
+    let count = 0;
+
+    state.members.forEach(m => {
+      const shift = state.shifts[`${m.id}_${activeModalDate}`];
+      if (!shift || shift.type === "off") return;
+      count++;
+      const allowed = canEditMember(m.id);
+      const row = document.createElement("div");
+      row.className = "day-shift-row";
+      row.innerHTML = `
+        <div>
+          <strong>${escapeHtml(m.name)}</strong> (${escapeHtml(shift.type.toUpperCase())})
+          <div style="font-size:0.7rem; color:var(--muted);">${escapeHtml(shift.start)}–${escapeHtml(shift.end)} ${escapeHtml(shift.note || "")}</div>
+        </div>
+        <div class="row-actions">
+          ${allowed ? `<button onclick="loadMemberIntoDayForm('${m.id}')">Edit</button>` : ""}
+          ${allowed ? `<button class="danger" onclick="clearSingleShift('${m.id}')">Remove</button>` : `<span style="font-size:0.68rem; color:var(--muted);">Locked</span>`}
+        </div>
+      `;
+      list.appendChild(row);
+    });
+
+    if (count === 0) {
+      list.innerHTML = `<div style="font-size:0.78rem; color:var(--muted);">No shifts scheduled on this day yet.</div>`;
+    }
+  }
+
+  async function saveSingleDayShift() {
+    const memberId = document.getElementById("editMemberSelect").value;
+    if (!canEditMember(memberId)) {
+      alert("Unlock Admin first to edit another team member's shift.");
+      return;
+    }
+    const type = document.getElementById("editStatusSelect").value;
+    const start = document.getElementById("editStart").value;
+    const end = document.getElementById("editEnd").value;
+    const note = document.getElementById("editNote").value.trim();
+
+    const key = `${memberId}_${activeModalDate}`;
+    const prevType = state.shifts[key] ? state.shifts[key].type : "";
+
+    if (type === "off") delete state.shifts[key];
+    else state.shifts[key] = { type, start, end, note };
+
+    renderDayShiftList();
+    renderCalendar();
+    await persistState();
+
+    if ((type === "sick" || type === "leave") && prevType !== type) {
+      await notifyTeamLeaders(memberId, type, activeModalDate, note);
+    }
+  }
+
+  async function clearSingleShift(memberId) {
+    if (!canEditMember(memberId)) {
+      alert("Unlock Admin first to remove another team member's shift.");
+      return;
+    }
+    delete state.shifts[`${memberId}_${activeModalDate}`];
+    renderDayShiftList();
+    renderCalendar();
+    await persistState();
+  }
+
+  function populateMemberDropdown(selectId) {
+    const sel = document.getElementById(selectId);
+    sel.innerHTML = "";
+    const editableList = getEditableMembers();
+    editableList.forEach(m => {
+      const opt = document.createElement("option");
+      opt.value = m.id;
+      opt.textContent = `${m.name}${m.isTeamLeader ? " [TL]" : ""} — ${m.role}`;
+      if (filterMemberId && m.id === filterMemberId) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  /* Join & Admin */
+  function openJoinModal() {
+    document.getElementById("joinModal").classList.add("open");
+  }
+
+  async function addTeamMember() {
+    const name = document.getElementById("regName").value.trim();
+    const role = document.getElementById("regRole").value.trim();
+    const isTeamLeader = document.getElementById("regIsTL").checked;
+    if (!name || !role) {
+      alert("Please enter both Full Name and Job Title.");
+      return;
+    }
+    const newId = "u_" + Date.now();
+    state.members.push({
+      id: newId,
+      name,
+      role,
+      isTeamLeader,
+      leaderId: ""
+    });
+    setActiveUser(newId);
+    document.getElementById("regName").value = "";
+    document.getElementById("regRole").value = "";
+    document.getElementById("regIsTL").checked = false;
+    closeModal("joinModal");
+    renderAll();
+    await persistState();
+  }
+
+  function openAdminModal() {
+    document.getElementById("adminLockedView").style.display = isAdmin ? "none" : "block";
+    document.getElementById("adminUnlockedView").style.display = isAdmin ? "block" : "none";
+    document.getElementById("ntfyTopicInput").value = state.ntfyTopic || "";
+    document.getElementById("adminModal").classList.add("open");
+  }
+
+  function togglePwVis(inputId) {
+    const inp = document.getElementById(inputId);
+    inp.type = inp.type === "password" ? "text" : "password";
+  }
+
+  function unlockAdmin() {
+    const val = document.getElementById("adminPinInput").value.trim();
+    const expected = state.adminPin || DEFAULT_ADMIN_PIN;
+    if (val === expected) {
+      isAdmin = true;
+      document.getElementById("adminPinInput").value = "";
+      const btn = document.getElementById("adminBtn");
+      btn.textContent = "🔓 Admin";
+      btn.classList.add("admin-open");
+      closeModal("adminModal");
+      renderAll();
+    } else {
+      alert("Incorrect Admin PIN / Password.");
+    }
+  }
+
+  function lockAdmin() {
+    isAdmin = false;
+    const btn = document.getElementById("adminBtn");
+    btn.textContent = "🔒 Admin";
+    btn.classList.remove("admin-open");
+    closeModal("adminModal");
+    renderAll();
+  }
+
+  async function moveMember(idx, dir) {
+    const target = idx + dir;
+    if (target < 0 || target >= state.members.length) return;
+    const temp = state.members[idx];
+    state.members[idx] = state.members[target];
+    state.members[target] = temp;
+    renderAll();
+    await persistState();
+  }
+
+  async function toggleTL(id) {
+    const m = state.members.find(x => x.id === id);
+    if (m) m.isTeamLeader = !m.isTeamLeader;
+    renderAll();
+    await persistState();
+  }
+
+  async function removeMember(id) {
+    if (!confirm("Remove this team member?")) return;
+    state.members = state.members.filter(x => x.id !== id);
+    if (filterMemberId === id) filterMemberId = null;
+    renderAll();
+    await persistState();
+  }
+
+  async function loadDemoTeam() {
+    seedDefaultTeam();
+    closeModal("adminModal");
+    renderAll();
+    await persistState();
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("open");
+  }
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+
+  setInterval(pollRemote, POLL_MS);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) pollRemote();
+  });
+
+  loadState();
+</script>
+</body>
+</html>
