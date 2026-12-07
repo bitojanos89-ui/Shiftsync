@@ -529,6 +529,7 @@
     <div class="topbar-actions">
       <select id="activeUserSelect" class="active-user-select" title="Active User" onchange="setActiveUser(this.value)"></select>
       <button id="selectModeBtn" onclick="toggleSelectMode()">✨ Select Days</button>
+      <button onclick="inviteTeam()">📲 Invite</button>
       <button class="primary" onclick="openJoinModal()">+ Join</button>
       <button id="adminBtn" onclick="openAdminModal()">🔒 Admin</button>
     </div>
@@ -1431,6 +1432,8 @@
   }
 
   /* Join & Admin */
+  async function inviteTeam() { const u = window.location.origin + window.location.pathname; const t = "Join our ShiftSync team roster! Open the link, tap + Join to add your name, and install it to your home screen: " + u; if (navigator.share) { try { await navigator.share({ title: "ShiftSync Team Roster", text: t, url: u }); return; } catch (e) { if (e.name === "AbortError") return; } } try { await navigator.clipboard.writeText(t); alert("Invite link copied! Paste into WhatsApp or SMS:\n\n" + u); } catch (_) { prompt("Copy and share this ShiftSync link:", u); } }
+
   function openJoinModal() {
     document.getElementById("joinModal").classList.add("open");
   }
@@ -1534,7 +1537,7 @@
   }
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js?v=7").then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register("sw.js?v=8").then(r => r.update()).catch(() => {});
   }
 
   setInterval(pollRemote, POLL_MS);
