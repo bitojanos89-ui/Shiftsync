@@ -1534,7 +1534,7 @@
   }
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.register("sw.js?v=7").then(r => r.update()).catch(() => {});
   }
 
   setInterval(pollRemote, POLL_MS);
