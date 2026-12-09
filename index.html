@@ -32,6 +32,9 @@
       --sick-bg: #7f1d1d;
       --sick-border: #ef4444;
       --sick-text: #fee2e2;
+      --train-bg: #1e3a8a;
+      --train-border: #3b82f6;
+      --train-text: #dbeafe;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -247,6 +250,7 @@
     .leg-ot { background: var(--ot-bg); border-color: var(--ot-border); color: var(--ot-text); }
     .leg-leave { background: var(--leave-bg); border-color: var(--leave-border); color: var(--leave-text); }
     .leg-sick { background: var(--sick-bg); border-color: var(--sick-border); color: var(--sick-text); }
+    .leg-training { background: var(--train-bg); border-color: var(--train-border); color: var(--train-text); }
 
     /* Highlight Selection Banner */
     .select-banner {
@@ -393,6 +397,8 @@
     .type-ot { background: var(--ot-bg); border-color: var(--ot-border); color: var(--ot-text); }
     .type-leave { background: var(--leave-bg); border-color: var(--leave-border); color: var(--leave-text); }
     .type-sick { background: var(--sick-bg); border-color: var(--sick-border); color: var(--sick-text); }
+    .type-training { background: var(--train-bg); border-color: var(--train-border); color: var(--train-text); }
+    .train-title-pill { font-size: 11px; font-weight: 600; color: #93c5fd; margin-top: 2px; line-height: 1.2; }
     .type-off { background: var(--off-bg); border-color: var(--off-border); color: var(--muted); }
 
     .worker-time {
@@ -556,6 +562,7 @@
       <span class="leg-item leg-on">On Shift</span>
       <span class="leg-item leg-ot">Purple: Available for O/T</span>
       <span class="leg-item leg-leave">Leave</span>
+      <span class="leg-item leg-training">Training</span>
       <span class="leg-item leg-sick">Sick</span>
     </div>
   </div>
@@ -599,8 +606,10 @@
       <div class="field">
         <label>Status</label>
         <select id="editStatusSelect">
+      <div id="editTrainingWrap" style="display:none; margin-top:8px;"><label style="font-size:12px; color:#93c5fd; display:block; margin-bottom:4px;">Training Title</label><input id="editTrainingTitle" type="text" placeholder="e.g. Deicing refresher training" style="width:100%;" /></div>
           <option value="on">Green — On Shift</option>
           <option value="ot">Purple — Available for O/T</option>
+          <option value="training">Blue — Training</option>
           <option value="leave">Amber — Annual Leave (Alerts TL)</option>
           <option value="sick">Red — Sick / Unwell (Alerts TL)</option>
           <option value="off">Grey — Day Off (Clear)</option>
@@ -644,8 +653,10 @@
       <div class="field">
         <label>Shift Status</label>
         <select id="bulkStatusSelect">
+      <div id="bulkTrainingWrap" style="display:none; margin-top:8px;"><label style="font-size:12px; color:#93c5fd; display:block; margin-bottom:4px;">Training Title</label><input id="bulkTrainingTitle" type="text" placeholder="e.g. Deicing refresher training" style="width:100%;" /></div>
           <option value="on">Green — On Shift</option>
           <option value="ot">Purple — Available for O/T</option>
+          <option value="training">Blue — Training</option>
           <option value="leave">Amber — Annual Leave (Alerts TL)</option>
           <option value="sick">Red — Sick / Unwell (Alerts TL)</option>
           <option value="off">Grey — Clear / Day Off</option>
@@ -1120,7 +1131,7 @@
         if (!shift || shift.type === "off") return;
 
         const tlTag = m.isTeamLeader ? "[TL] " : "";
-        const timeStr = shift.type === "on" || shift.type === "ot"
+        const timeStr = shift.type === "on" || shift.type === "ot" || shift.type === "training"
           ? `${shift.start || "06:00"}–${shift.end || "14:30"}`
           : shift.type.toUpperCase();
 
@@ -1317,6 +1328,12 @@
   }
 
   /* Single Day Edit Modal */
+  function toggleTrainingTitleField(prefix) {
+    const sel = document.getElementById(prefix + "StatusSelect");
+    const wrap = document.getElementById(prefix + "TrainingWrap");
+    if (sel && wrap) wrap.style.display = sel.value === "training" ? "block" : "none";
+  }
+
   function openDayModal(dateStr, titleText) {
     activeModalDate = dateStr;
     document.getElementById("dayModalTitle").textContent = titleText;
@@ -1391,12 +1408,13 @@
     const start = document.getElementById("editStart").value;
     const end = document.getElementById("editEnd").value;
     const note = document.getElementById("editNote").value.trim();
+    const trainingTitle = type === "training" ? (document.getElementById("editTrainingTitle")?.value.trim() || "") : "";
 
     const key = `${memberId}_${activeModalDate}`;
     const prevType = state.shifts[key] ? state.shifts[key].type : "";
 
     if (type === "off") delete state.shifts[key];
-    else state.shifts[key] = { type, start, end, note };
+    else state.shifts[key] = { type, start, end, note, trainingTitle };
 
     renderDayShiftList();
     renderCalendar();
@@ -1537,7 +1555,7 @@
   }
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js?v=8").then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register("sw.js?v=10").then(r => r.update()).catch(() => {});
   }
 
   setInterval(pollRemote, POLL_MS);
