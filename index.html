@@ -1,1562 +1,594 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
-  <meta name="theme-color" content="#0f172a" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="manifest" href="manifest.json" />
-  <title>ShiftSync — Mobile Team Roster</title>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-2: #273549;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --on-bg: #14532d;
-      --on-border: #22c55e;
-      --on-text: #bbf7d0;
-      --off-bg: #1e293b;
-      --off-border: #475569;
-      --off-text: #cbd5e1;
-      --ot-bg: #4c1d95;
-      --ot-border: #a855f7;
-      --ot-text: #f3e8ff;
-      --leave-bg: #78350f;
-      --leave-border: #f59e0b;
-      --leave-text: #fef3c7;
-      --sick-bg: #7f1d1d;
-      --sick-border: #ef4444;
-      --sick-text: #fee2e2;
-      --train-bg: #1e3a8a;
-      --train-border: #3b82f6;
-      --train-text: #dbeafe;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 8px;
-      padding-bottom: 64px;
-      line-height: 1.35;
-    }
-
-    /* Header */
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
-      margin-bottom: 8px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-weight: 700;
-      font-size: 1rem;
-    }
-
-    .sync-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #22c55e;
-      display: inline-block;
-    }
-    .sync-dot.saving { background: #f59e0b; }
-    .sync-dot.error { background: #ef4444; }
-
-    .topbar-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .active-user-select {
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 4px 7px;
-      font-size: 0.74rem;
-      max-width: 145px;
-    }
-
-    button {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 5px 9px;
-      font-size: 0.76rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      touch-action: manipulation;
-    }
-    button:active { transform: scale(0.97); }
-    button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
-    button.purple { background: var(--ot-bg); border-color: var(--ot-border); color: var(--ot-text); }
-    button.danger { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
-    button.active-mode { background: #d97706; border-color: #fbbf24; color: #fff; }
-    button.admin-open { background: #14532d; border-color: #22c55e; color: #bbf7d0; }
-
-    /* View Switcher Pill */
-    .view-toggle {
-      display: inline-flex;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 2px;
-    }
-    .view-toggle button {
-      border: none;
-      background: transparent;
-      padding: 4px 10px;
-      border-radius: 6px;
-      color: var(--muted);
-    }
-    .view-toggle button.active {
-      background: #0284c7;
-      color: #fff;
-    }
-
-    /* Compact Name Cards Strip */
-    .roster-strip {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 6px 8px;
-      margin-bottom: 8px;
-    }
-
-    .roster-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 5px;
-      font-size: 0.72rem;
-      color: var(--muted);
-    }
-
-    .name-cards {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-    }
-
-    .name-card {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 3px 8px;
-      font-size: 0.74rem;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .name-card.selected {
-      border-color: var(--accent);
-      background: #0c4a6e;
-    }
-
-    .name-card .tl-badge {
-      background: #f59e0b;
-      color: #0f172a;
-      font-weight: 800;
-      font-size: 0.62rem;
-      padding: 1px 4px;
-      border-radius: 4px;
-    }
-
-    .name-card .role-mini {
-      color: var(--muted);
-      font-size: 0.66rem;
-    }
-
-    .move-btns {
-      display: inline-flex;
-      gap: 2px;
-      margin-left: 2px;
-    }
-    .move-btns span {
-      background: rgba(15, 23, 42, 0.7);
-      padding: 0 4px;
-      border-radius: 4px;
-      font-size: 0.65rem;
-    }
-
-    /* Legend + Nav */
-    .controls-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 6px 8px;
-      margin-bottom: 8px;
-    }
-
-    .week-nav {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .week-label {
-      font-size: 0.8rem;
-      font-weight: 700;
-      min-width: 118px;
-      text-align: center;
-    }
-
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      font-size: 0.68rem;
-    }
-    .leg-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 6px;
-      border-radius: 5px;
-      border: 1px solid transparent;
-    }
-    .leg-on { background: var(--on-bg); border-color: var(--on-border); color: var(--on-text); }
-    .leg-ot { background: var(--ot-bg); border-color: var(--ot-border); color: var(--ot-text); }
-    .leg-leave { background: var(--leave-bg); border-color: var(--leave-border); color: var(--leave-text); }
-    .leg-sick { background: var(--sick-bg); border-color: var(--sick-border); color: var(--sick-text); }
-    .leg-training { background: var(--train-bg); border-color: var(--train-border); color: var(--train-text); }
-
-    /* Highlight Selection Banner */
-    .select-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      background: #78350f;
-      border: 1px solid #f59e0b;
-      color: #fef3c7;
-      border-radius: 9px;
-      padding: 6px 10px;
-      margin-bottom: 8px;
-      font-size: 0.76rem;
-    }
-    .select-banner.show { display: flex; flex-wrap: wrap; }
-
-    /* 7-Grid Mobile Weekly Calendar */
-    .week-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px;
-    }
-
-    @media (min-width: 760px) {
-      .week-grid {
-        grid-template-columns: repeat(7, minmax(0, 1fr));
-      }
-    }
-
-    /* Monthly 7-Column Calendar Grid */
-    .month-weekdays {
-      display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 3px;
-      margin-bottom: 4px;
-      text-align: center;
-      font-size: 0.68rem;
-      font-weight: 700;
-      color: var(--muted);
-    }
-
-    .month-grid {
-      display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 3px;
-    }
-
-    .month-cell {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 3px;
-      min-height: 68px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      cursor: pointer;
-      overflow: hidden;
-    }
-
-    .month-cell.other-month { opacity: 0.38; }
-    .month-cell.today { border-color: var(--accent); }
-    .month-cell.highlighted {
-      border-color: #fbbf24;
-      background: rgba(245, 158, 11, 0.2);
-      box-shadow: 0 0 0 1px #fbbf24 inset;
-    }
-
-    .month-day-num {
-      font-size: 0.68rem;
-      font-weight: 700;
-      color: var(--text);
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .month-pill {
-      border-radius: 3px;
-      padding: 1px 3px;
-      font-size: 0.58rem;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      border: 1px solid transparent;
-    }
-
-    /* Shared Day Card Styling */
-    .day-cell {
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      padding: 6px;
-      min-height: 112px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      cursor: pointer;
-      transition: border-color 0.12s, background 0.12s;
-    }
-
-    .day-cell.today { border-color: var(--accent); }
-    .day-cell.highlighted {
-      border-color: #fbbf24;
-      background: rgba(245, 158, 11, 0.16);
-      box-shadow: 0 0 0 1px #fbbf24 inset;
-    }
-
-    .day-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 3px;
-      font-size: 0.74rem;
-      font-weight: 700;
-    }
-
-    .day-head .date-num {
-      color: var(--accent);
-      font-size: 0.72rem;
-    }
-
-    .day-workers {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      flex: 1;
-    }
-
-    .worker-pill {
-      border-radius: 5px;
-      padding: 2px 5px;
-      font-size: 0.68rem;
-      font-weight: 600;
-      border: 1px solid transparent;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .type-on { background: var(--on-bg); border-color: var(--on-border); color: var(--on-text); }
-    .type-ot { background: var(--ot-bg); border-color: var(--ot-border); color: var(--ot-text); }
-    .type-leave { background: var(--leave-bg); border-color: var(--leave-border); color: var(--leave-text); }
-    .type-sick { background: var(--sick-bg); border-color: var(--sick-border); color: var(--sick-text); }
-    .type-training { background: var(--train-bg); border-color: var(--train-border); color: var(--train-text); }
-    .train-title-pill { font-size: 11px; font-weight: 600; color: #93c5fd; margin-top: 2px; line-height: 1.2; }
-    .type-off { background: var(--off-bg); border-color: var(--off-border); color: var(--muted); }
-
-    .worker-time {
-      display: block;
-      font-size: 0.6rem;
-      font-weight: 400;
-      opacity: 0.9;
-    }
-
-    .empty-day {
-      color: var(--muted);
-      font-size: 0.68rem;
-      text-align: center;
-      margin: auto 0;
-      opacity: 0.7;
-    }
-
-    /* Modals */
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.78);
-      z-index: 100;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
-    }
-    .modal-backdrop.open { display: flex; }
-
-    .modal {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      width: 100%;
-      max-width: 420px;
-      max-height: 88vh;
-      overflow-y: auto;
-      padding: 14px;
-    }
-
-    .modal-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--border);
-    }
-    .modal-head h3 { font-size: 0.95rem; }
-
-    .perm-badge {
-      font-size: 0.7rem;
-      padding: 3px 7px;
-      border-radius: 6px;
-      margin-bottom: 8px;
-      display: inline-block;
-      background: var(--surface-2);
-      color: var(--accent);
-      border: 1px solid var(--border);
-    }
-
-    .field { margin-bottom: 9px; }
-    .field label {
-      display: block;
-      font-size: 0.75rem;
-      color: var(--muted);
-      margin-bottom: 3px;
-    }
-    input, select {
-      width: 100%;
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 7px 9px;
-      font-size: 0.85rem;
-    }
-
-    .row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .day-shift-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-
-    .day-shift-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 6px 8px;
-      font-size: 0.78rem;
-    }
-
-    .row-actions {
-      display: flex;
-      gap: 4px;
-      flex-shrink: 0;
-    }
-
-    .pw-wrap { display: flex; gap: 6px; }
-
-    .settings-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px;
-      margin-bottom: 10px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<title>ShiftSync — Mobile Team Roster</title>
+<style>
+:root{--bg:#0f172a;--surface:#1e293b;--surface-2:#273549;--border:#334155;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:8px 8px 64px;line-height:1.35}
+.topbar,.controls-bar,.roster-strip{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:7px 9px;margin-bottom:8px}
+.topbar,.controls-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.brand,.week-nav,.topbar-actions,.legend,.name-cards{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.brand{font-weight:700}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#22c55e}
+.sync-dot.saving{background:#f59e0b}.sync-dot.error{background:#ef4444}
+button{background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:5px 9px;font-size:.76rem;font-weight:600;cursor:pointer;touch-action:manipulation}
+button.primary,.view-toggle button.active{background:#0284c7;color:#fff}
+button.purple{background:#4c1d95;border-color:#a855f7}
+button.danger{background:#7f1d1d;border-color:#ef4444}
+button.active-mode{background:#d97706}
+button.admin-open{background:#14532d;border-color:#22c55e}
+input,select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:7px 9px;font-size:.85rem}
+.active-user-select{max-width:145px;padding:4px 7px;font-size:.74rem}
+.roster-header{display:flex;justify-content:space-between;margin-bottom:5px;font-size:.72rem;color:var(--muted)}
+.name-card{display:inline-flex;align-items:center;gap:5px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:3px 8px;font-size:.74rem;cursor:pointer;user-select:none}
+.name-card.selected{border-color:var(--accent);background:#0c4a6e}
+.tl-badge{background:#f59e0b;color:#0f172a;font-weight:800;font-size:.62rem;padding:1px 4px;border-radius:4px}
+.role-mini{color:var(--muted);font-size:.66rem}
+.move-btns span{padding:0 5px;font-size:.7rem}
+.week-label{font-size:.8rem;font-weight:700;min-width:118px;text-align:center}
+.legend{font-size:.68rem}.legend span{padding:2px 6px;border-radius:5px}
+.type-on{background:#14532d;border:1px solid #22c55e}
+.type-ot{background:#4c1d95;border:1px solid #a855f7}
+.type-leave{background:#78350f;border:1px solid #f59e0b}
+.type-sick{background:#7f1d1d;border:1px solid #ef4444}
+.type-training{background:#1e3a8a;border:1px solid #3b82f6}
+.select-banner{display:none;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;background:#78350f;border-radius:9px;padding:6px 10px;margin-bottom:8px;font-size:.76rem}
+.select-banner.show{display:flex}
+.week-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+@media(min-width:760px){.week-grid{grid-template-columns:repeat(7,minmax(0,1fr))}}
+.month-grid,.month-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.month-weekdays{font-size:.68rem;color:var(--muted);margin-bottom:4px}
+.day-cell,.month-cell{background:var(--surface);border:1.5px solid var(--border);border-radius:9px;padding:5px;min-height:112px;display:flex;flex-direction:column;gap:3px;cursor:pointer;overflow:hidden}
+.month-cell{padding:3px;min-height:68px}.other-month{opacity:.38}
+.today{border-color:var(--accent)}
+.highlighted{border-color:#fbbf24;background:#4a3a1c}
+.day-head{display:flex;justify-content:space-between;font-size:.74rem;font-weight:700;border-bottom:1px solid var(--border)}
+.worker-pill,.month-pill{border-radius:5px;padding:2px 4px;font-size:.68rem;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.month-pill{font-size:.58rem}
+.worker-time,.train-title-pill{display:block;font-size:.6rem;font-weight:400}
+.empty-day{color:var(--muted);font-size:.68rem;margin:auto;text-align:center}
+.modal-backdrop{display:none;position:fixed;inset:0;background:rgba(2,6,23,.78);z-index:100;align-items:center;justify-content:center;padding:12px}
+.modal-backdrop.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:12px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto;padding:14px}
+.modal-head,.day-shift-row{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}
+.day-shift-row{background:var(--bg);border-radius:7px;padding:6px 8px;font-size:.78rem}
+.perm-badge{font-size:.7rem;color:var(--accent);margin-bottom:8px}
+.field{margin-bottom:9px}.field label{display:block;font-size:.75rem;color:var(--muted);margin-bottom:3px}
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pw-wrap,.btn-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.pw-wrap input{flex:1;width:auto}
+.settings-box{background:var(--bg);border-radius:8px;padding:9px;margin-bottom:10px}
+</style>
 </head>
 <body>
-
-  <!-- Top Bar -->
-  <div class="topbar">
-    <div class="brand">
-      <span id="syncDot" class="sync-dot" title="Firebase Connected"></span>
-      <span>ShiftSync</span>
-      <div class="view-toggle">
-        <button id="btnWeekView" class="active" onclick="setViewMode('week')">Week</button>
-        <button id="btnMonthView" onclick="setViewMode('month')">Month</button>
-      </div>
-    </div>
-    <div class="topbar-actions">
-      <select id="activeUserSelect" class="active-user-select" title="Active User" onchange="setActiveUser(this.value)"></select>
-      <button id="selectModeBtn" onclick="toggleSelectMode()">✨ Select Days</button>
-      <button onclick="inviteTeam()">📲 Invite</button>
-      <button class="primary" onclick="openJoinModal()">+ Join</button>
-      <button id="adminBtn" onclick="openAdminModal()">🔒 Admin</button>
-    </div>
+<div class="topbar">
+  <div class="brand"><span id="syncDot" class="sync-dot"></span>ShiftSync
+    <span class="view-toggle"><button id="btnWeekView" class="active" onclick="setViewMode('week')">Week</button><button id="btnMonthView" onclick="setViewMode('month')">Month</button></span>
   </div>
-
-  <!-- Compact Team Name Cards -->
-  <div class="roster-strip">
-    <div class="roster-header">
-      <span>Team (tap to filter • ▲▼ reorder in Admin)</span>
-      <span id="filterLabel">Showing: All</span>
-    </div>
-    <div id="nameCards" class="name-cards"></div>
+  <div class="topbar-actions">
+    <select id="activeUserSelect" class="active-user-select" onchange="setActiveUser(this.value)"></select>
+    <button id="selectModeBtn" onclick="toggleSelectMode()">✨ Select Days</button>
+    <button onclick="inviteTeam()">📲 Invite</button>
+    <button class="primary" onclick="openJoinModal()">+ Join</button>
+    <button id="adminBtn" onclick="openAdminModal()">🔒 Admin</button>
   </div>
+</div>
+<div class="roster-strip">
+  <div class="roster-header"><span>Team (tap to filter)</span><span id="filterLabel">Showing: All</span></div>
+  <div id="nameCards" class="name-cards"></div>
+</div>
+<div class="controls-bar">
+  <div class="week-nav"><button onclick="navigatePeriod(-1)">◀</button><span id="periodLabel" class="week-label">Loading...</span><button onclick="navigatePeriod(1)">▶</button><button onclick="goToday()">Today</button></div>
+  <div class="legend"><span class="type-on">On Shift</span><span class="type-ot">Available for O/T</span><span class="type-leave">Leave</span><span class="type-training">Training</span><span class="type-sick">Sick</span></div>
+</div>
+<div id="selectBanner" class="select-banner">
+  <span id="selectedCountText"></span>
+  <div><button class="primary" onclick="openBulkModal()">Fill Highlighted</button> <button onclick="clearHighlighted()">Clear</button></div>
+</div>
+<div id="weekContainer"><div id="weekGrid" class="week-grid"></div></div>
+<div id="monthContainer" style="display:none">
+  <div class="month-weekdays"><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div></div>
+  <div id="monthGrid" class="month-grid"></div>
+</div>
 
-  <!-- Navigation & Color Legend -->
-  <div class="controls-bar">
-    <div class="week-nav">
-      <button onclick="navigatePeriod(-1)">◀</button>
-      <span id="periodLabel" class="week-label">Loading...</span>
-      <button onclick="navigatePeriod(1)">▶</button>
-      <button onclick="goToday()">Today</button>
-    </div>
-    <div class="legend">
-      <span class="leg-item leg-on">On Shift</span>
-      <span class="leg-item leg-ot">Purple: Available for O/T</span>
-      <span class="leg-item leg-leave">Leave</span>
-      <span class="leg-item leg-training">Training</span>
-      <span class="leg-item leg-sick">Sick</span>
-    </div>
+<div id="dayModal" class="modal-backdrop"><div class="modal">
+  <div class="modal-head"><h3 id="dayModalTitle">Edit Day</h3><button onclick="closeModal('dayModal')">✕</button></div>
+  <div id="dayPermBadge" class="perm-badge"></div>
+  <div id="dayShiftList"></div>
+  <div class="field"><label>Team Member</label><select id="editMemberSelect" onchange="preloadMemberShiftForDay()"></select></div>
+  <div class="field"><label>Status</label><select id="editStatusSelect" onchange="toggleTraining('edit')">
+    <option value="on">On Shift</option><option value="ot">Available for O/T</option><option value="training">Training</option><option value="leave">Annual Leave (Alerts TL)</option><option value="sick">Sick (Alerts TL)</option><option value="off">Day Off (Clear)</option>
+  </select></div>
+  <div id="editTrainingWrap" class="field" style="display:none"><label>Training Title</label><input id="editTrainingTitle" type="text"></div>
+  <div class="row-2"><div class="field"><label>Start Time</label><input type="time" id="editStart" value="06:00"></div><div class="field"><label>End Time</label><input type="time" id="editEnd" value="14:30"></div></div>
+  <div class="field"><label>Note (optional)</label><input type="text" id="editNote"></div>
+  <button class="primary" onclick="saveSingleDayShift()">Save Shift</button>
+</div></div>
+
+<div id="bulkModal" class="modal-backdrop"><div class="modal">
+  <div class="modal-head"><h3>Fill Days / 4-On 4-Off</h3><button onclick="closeModal('bulkModal')">✕</button></div>
+  <div id="bulkPermBadge" class="perm-badge"></div>
+  <div class="field"><label>Person</label><select id="bulkMemberSelect"></select></div>
+  <div class="field"><label>Shift Status</label><select id="bulkStatusSelect" onchange="toggleTraining('bulk')">
+    <option value="on">On Shift</option><option value="ot">Available for O/T</option><option value="training">Training</option><option value="leave">Annual Leave (Alerts TL)</option><option value="sick">Sick (Alerts TL)</option><option value="off">Clear / Day Off</option>
+  </select></div>
+  <div id="bulkTrainingWrap" class="field" style="display:none"><label>Training Title</label><input id="bulkTrainingTitle" type="text"></div>
+  <div class="row-2"><div class="field"><label>Start Time</label><input type="time" id="bulkStart" value="06:00"></div><div class="field"><label>End Time</label><input type="time" id="bulkEnd" value="18:00"></div></div>
+  <div class="btn-row"><button class="primary" onclick="applyHighlightedDays()">Apply to Highlighted Days (<span id="bulkBtnCount">0</span>)</button></div>
+  <div class="field"><label>Or fill 4-on / 4-off from this date</label><div class="row-2"><input type="date" id="patternStartDate"><select id="patternCycles"><option value="2">2 Cycles</option><option value="4" selected>4 Cycles</option><option value="8">8 Cycles</option></select></div></div>
+  <button class="purple" onclick="generate4On4Off()">⚡ Fill Pattern</button>
+</div></div>
+
+<div id="joinModal" class="modal-backdrop"><div class="modal">
+  <div class="modal-head"><h3>Add Team Member</h3><button onclick="closeModal('joinModal')">✕</button></div>
+  <div class="field"><label>Full Name</label><input type="text" id="regName"></div>
+  <div class="field"><label>Job Title / Role</label><input type="text" id="regRole"></div>
+  <div class="field"><label><input type="checkbox" id="regIsTL" style="width:auto"> Team Leader (Admin only)</label></div>
+  <button class="primary" onclick="addTeamMember()">Add Member</button>
+</div></div>
+
+<div id="adminModal" class="modal-backdrop"><div class="modal">
+  <div class="modal-head"><h3>Admin Controls</h3><button onclick="closeModal('adminModal')">✕</button></div>
+  <div id="adminLockedView">
+    <div class="pw-wrap"><input type="password" id="adminPinInput" placeholder="Enter PIN"><button onclick="togglePwVis('adminPinInput')">Show</button></div>
+    <button class="primary" onclick="unlockAdmin()">Unlock Admin</button>
   </div>
-
-  <!-- Multi-Day Highlight Action Banner -->
-  <div id="selectBanner" class="select-banner">
-    <span id="selectedCountText">Tap calendar days to highlight (0 selected)</span>
-    <div style="display:flex; gap:5px;">
-      <button class="primary" onclick="openBulkModal()">Fill Highlighted</button>
-      <button onclick="clearHighlighted()">Clear</button>
+  <div id="adminUnlockedView" style="display:none">
+    <div class="settings-box">
+      <div class="pw-wrap"><input type="password" id="newAdminPinInput" placeholder="New PIN or password"><button onclick="togglePwVis('newAdminPinInput')">Show</button></div>
+      <button class="primary" onclick="changeAdminPassword()">Save New Password</button>
     </div>
-  </div>
-
-  <!-- Calendar Containers -->
-  <div id="weekContainer">
-    <div id="weekGrid" class="week-grid"></div>
-  </div>
-
-  <div id="monthContainer" style="display:none;">
-    <div class="month-weekdays">
-      <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+    <div class="settings-box">
+      <div class="field"><label>Team Leader Alert Topic (ntfy.sh)</label><input type="text" id="ntfyTopicInput"></div>
+      <div class="btn-row"><button class="primary" onclick="saveNtfyTopic()">Save Topic</button><button onclick="sendTestNtfy()">Send Test Alert</button></div>
     </div>
-    <div id="monthGrid" class="month-grid"></div>
+    <div class="btn-row"><button onclick="loadDemoTeam()">Reset to Demo Team</button><button class="danger" onclick="lockAdmin()">Lock Admin</button></div>
   </div>
-
-  <!-- Day Edit Modal (Tap any day cell) -->
-  <div id="dayModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-head">
-        <h3 id="dayModalTitle">Edit Day</h3>
-        <button onclick="closeModal('dayModal')">✕</button>
-      </div>
-
-      <div id="dayPermBadge" class="perm-badge"></div>
-      <div id="dayShiftList" class="day-shift-list"></div>
-
-      <div class="field">
-        <label>Team Member</label>
-        <select id="editMemberSelect" onchange="preloadMemberShiftForDay()"></select>
-      </div>
-      <div class="field">
-        <label>Status</label>
-        <select id="editStatusSelect" onchange="document.getElementById(x27editTrainingWrapx27).style.display=this.value===x27trainingx27?x27blockx27:x27nonex27">
-          <option value="on">Green — On Shift</option>
-          <option value="ot">Purple — Available for O/T</option>
-          <option value="training">Blue — Training</option>
-          <option value="leave">Amber — Annual Leave (Alerts TL)</option>
-          <option value="sick">Red — Sick / Unwell (Alerts TL)</option>
-          <option value="off">Grey — Day Off (Clear)</option>
-        </select>
-      </div>
-      <div class="row-2">
-        <div class="field">
-          <label>Start Time</label>
-          <input type="time" id="editStart" value="06:00" />
-        </div>
-        <div class="field">
-          <label>End Time</label>
-          <input type="time" id="editEnd" value="14:30" />
-        </div>
-      </div>
-      <div class="field">
-        <label>Note (optional)</label>
-        <input type="text" id="editNote" placeholder="e.g. Early turnaround, reason for sick/leave..." />
-      <div id="editTrainingWrap" style="display:none; margin-top:8px;"><label style="font-size:12px; color:#93c5fd; display:block; margin-bottom:4px;">Training Title</label><input id="editTrainingTitle" type="text" placeholder="e.g. Deicing refresher training" style="width:100%;" /></div>
-      </div>
-      <div style="display:flex; gap:6px; justify-content:flex-end;">
-        <button onclick="closeModal('dayModal')">Close</button>
-        <button class="primary" onclick="saveSingleDayShift()">Save Shift</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bulk Highlight & 4-On / 4-Off Pattern Modal -->
-  <div id="bulkModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-head">
-        <h3>Fill Highlighted Days / 4-On 4-Off</h3>
-        <button onclick="closeModal('bulkModal')">✕</button>
-      </div>
-
-      <div id="bulkPermBadge" class="perm-badge"></div>
-
-      <div class="field">
-        <label>Person</label>
-        <select id="bulkMemberSelect"></select>
-      </div>
-      <div class="field">
-        <label>Shift Status</label>
-        <select id="bulkStatusSelect" onchange="document.getElementById(x27bulkTrainingWrapx27).style.display=this.value===x27trainingx27?x27blockx27:x27nonex27">
-          <option value="on">Green — On Shift</option>
-          <option value="ot">Purple — Available for O/T</option>
-          <option value="training">Blue — Training</option>
-          <option value="leave">Amber — Annual Leave (Alerts TL)</option>
-          <option value="sick">Red — Sick / Unwell (Alerts TL)</option>
-          <option value="off">Grey — Clear / Day Off</option>
-        </select>
-      </div>
-      <div class="row-2">
-        <div class="field">
-          <label>Start Time</label>
-          <input type="time" id="bulkStart" value="06:00" />
-        </div>
-        <div class="field">
-          <label>End Time</label>
-          <input type="time" id="bulkEnd" value="18:00" />
-        </div>
-      </div>
-
-      <div style="display:flex; gap:6px; margin-bottom:12px;">
-        <button class="primary" style="flex:1;" onclick="applyHighlightedDays()">Apply to Highlighted Days (<span id="bulkBtnCount">0</span>)</button>
-      </div>
-
-      <hr style="border-color:var(--border); margin:10px 0;" />
-
-      <div class="field">
-        <label>Or Auto-Generate 4-On / 4-Off Rotation from Start Date:</label>
-        <div class="row-2">
-          <input type="date" id="patternStartDate" />
-          <select id="patternCycles">
-            <option value="2">2 Cycles (16 days)</option>
-            <option value="4" selected>4 Cycles (32 days)</option>
-            <option value="8">8 Cycles (64 days)</option>
-          </select>
-        </div>
-      </div>
-      <button class="purple" style="width:100%;" onclick="generate4On4Off()">⚡ Fill 4-On / 4-Off Pattern</button>
-    </div>
-  </div>
-
-  <!-- Join Team Modal -->
-  <div id="joinModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-head">
-        <h3>Add Team Member</h3>
-        <button onclick="closeModal('joinModal')">✕</button>
-      </div>
-      <div class="field">
-        <label>Full Name</label>
-        <input type="text" id="regName" placeholder="e.g. János Bitó" />
-      </div>
-      <div class="field">
-        <label>Job Title / Role</label>
-        <input type="text" id="regRole" placeholder="e.g. Team Leader / Turnaround Tech" />
-      </div>
-      <div class="field">
-        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-          <input type="checkbox" id="regIsTL" style="width:auto;" />
-          <span>Assign as Team Leader [TL]</span>
-        </label>
-      </div>
-      <div style="display:flex; gap:6px; justify-content:flex-end;">
-        <button onclick="closeModal('joinModal')">Cancel</button>
-        <button class="primary" onclick="addTeamMember()">Add Member</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Admin Unlock Modal -->
-  <div id="adminModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-head">
-        <h3>Admin Controls</h3>
-        <button onclick="closeModal('adminModal')">✕</button>
-      </div>
-      <div id="adminLockedView">
-        <div class="field">
-          <label>Admin PIN / Password</label>
-          <div class="pw-wrap">
-            <input type="password" id="adminPinInput" placeholder="Enter PIN" />
-            <button type="button" onclick="togglePwVis('adminPinInput')">Show</button>
-          </div>
-        </div>
-        <button class="primary" style="width:100%;" onclick="unlockAdmin()">Unlock Admin</button>
-      </div>
-      <div id="adminUnlockedView" style="display:none;">
-        <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
-          Admin unlocked. Edit any member's shifts, reorder members with ▲/▼, toggle [TL], or manage Admin settings below.
-        </p>
-
-        <div class="settings-box">
-          <div class="field" style="margin-bottom:6px;">
-            <label>🔑 Change Admin PIN / Password</label>
-            <div class="pw-wrap">
-              <input type="password" id="newAdminPinInput" placeholder="Enter new PIN or password" />
-              <button type="button" onclick="togglePwVis('newAdminPinInput')">Show</button>
-            </div>
-          </div>
-          <button class="primary" onclick="changeAdminPassword()">Save New Password</button>
-        </div>
-
-        <div class="settings-box">
-          <div class="field" style="margin-bottom:6px;">
-            <label>🔔 Team Leader Alert Topic (ntfy.sh)</label>
-            <input type="text" id="ntfyTopicInput" placeholder="e.g. shiftsync-stn-leaders-8921" />
-          </div>
-          <div style="display:flex; gap:6px;">
-            <button class="primary" onclick="saveNtfyTopic()">Save Topic</button>
-            <button onclick="sendTestNtfy()">Send Test Alert</button>
-          </div>
-          <div style="font-size:0.68rem; color:var(--muted); margin-top:5px;">
-            Team Leaders install the free <strong>ntfy</strong> app and subscribe to this exact topic name to get instant phone alerts for Sick &amp; Leave logs.
-          </div>
-        </div>
-
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button onclick="loadDemoTeam()">Reset to Demo Team</button>
-          <button class="danger" onclick="lockAdmin()">Lock Admin</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
+</div></div>
 <script>
-  const FIREBASE_DB_URL = "https://siftsync-af39b-default-rtdb.europe-west1.firebasedatabase.app";
-  const STORAGE_KEY = "shiftsync_v1_state";
-  const ACTIVE_USER_KEY = "shiftsync_active_user";
-  const DEFAULT_ADMIN_PIN = "1234";
-  const POLL_MS = 12000;
-
-  let state = {
-    members: [],
-    shifts: {},
-    ntfyTopic: "shiftsync-stn-tl-alerts",
-    adminPin: DEFAULT_ADMIN_PIN
-  };
-
-  let activeUserId = localStorage.getItem(ACTIVE_USER_KEY) || "";
-  let viewMode = "week";
-  let currentMonday = getMonday(new Date());
-  let currentMonthDate = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-  let filterMemberId = null;
-  let isAdmin = false;
-  let selectMode = false;
-  let highlightedDates = new Set();
-  let activeModalDate = null;
-  let isSaving = false;
-
-  function getMonday(d) {
-    const date = new Date(d);
-    const day = date.getDay();
-    const diff = date.getDate() - day + (day === 0 ? -6 : 1);
-    date.setDate(diff);
-    date.setHours(0, 0, 0, 0);
-    return date;
-  }
-
-  function toDateStr(d) {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
-  }
-
-  function escapeHtml(str) {
-    return String(str ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function setSyncStatus(status) {
-    const dot = document.getElementById("syncDot");
-    dot.className = "sync-dot" + (status ? " " + status : "");
-  }
-
-  /* Change Admin Password */
-  async function changeAdminPassword() {
-    const newPin = document.getElementById("newAdminPinInput").value.trim();
-    if (newPin.length < 4) {
-      alert("Please enter at least 4 characters for the new Admin PIN / password.");
-      return;
-    }
-    state.adminPin = newPin;
-    document.getElementById("newAdminPinInput").value = "";
-    await persistState();
-    alert("Admin password updated and synced across all devices.");
-  }
-
-  /* ntfy.sh Push Alert for Sick & Leave */
-  async function notifyTeamLeaders(memberId, type, dateLabels, note) {
-    if (type !== "sick" && type !== "leave") return;
-    const topic = (state.ntfyTopic || "").trim();
-    if (!topic) return;
-
-    const member = state.members.find(m => m.id === memberId);
-    const memberName = member ? member.name : "Team Member";
-    const statusLabel = type === "sick" ? "SICK / UNWELL" : "ANNUAL LEAVE";
-    const title = `ShiftSync Alert: ${memberName} — ${statusLabel}`;
-    const body = `${memberName} logged ${statusLabel} for ${dateLabels}.${note ? " Note: " + note : ""}`;
-
-    try {
-      await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
-        method: "POST",
-        headers: {
-          "Title": title,
-          "Priority": type === "sick" ? "high" : "default",
-          "Tags": type === "sick" ? "rotating_light,thermometer" : "palm_tree,calendar"
-        },
-        body
-      });
-    } catch (err) {
-      console.warn("ntfy push failed:", err);
-    }
-  }
-
-  async function saveNtfyTopic() {
-    const val = document.getElementById("ntfyTopicInput").value.trim().replace(/\s+/g, "-");
-    state.ntfyTopic = val;
-    await persistState();
-    alert(val ? `Saved ntfy topic: ${val}` : "Cleared ntfy topic.");
-  }
-
-  async function sendTestNtfy() {
-    const topic = document.getElementById("ntfyTopicInput").value.trim().replace(/\s+/g, "-");
-    if (!topic) {
-      alert("Enter a topic name first.");
-      return;
-    }
-    state.ntfyTopic = topic;
-    await persistState();
-    try {
-      await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
-        method: "POST",
-        headers: {
-          "Title": "ShiftSync Test Alert",
-          "Priority": "high",
-          "Tags": "white_check_mark"
-        },
-        body: "Team Leader notifications are connected and working!"
-      });
-      alert(`Test alert sent to ntfy.sh/${topic}`);
-    } catch (e) {
-      alert("Could not reach ntfy.sh — check your connection.");
-    }
-  }
-
-  function canEditMember(targetMemberId) {
-    if (isAdmin) return true;
-    if (!activeUserId) return true;
-    if (targetMemberId === activeUserId) return true;
-    const me = state.members.find(m => m.id === activeUserId);
-    const target = state.members.find(m => m.id === targetMemberId);
-    if (me && me.isTeamLeader && target && target.leaderId === me.id) return true;
-    return false;
-  }
-
-  function getEditableMembers() {
-    if (isAdmin) return state.members;
-    const allowed = state.members.filter(m => canEditMember(m.id));
-    return allowed.length > 0 ? allowed : state.members;
-  }
-
-  function setActiveUser(id) {
-    activeUserId = id;
-    localStorage.setItem(ACTIVE_USER_KEY, id);
-  }
-
-  function renderActiveUserSelect() {
-    const sel = document.getElementById("activeUserSelect");
-    if (!state.members.some(m => m.id === activeUserId) && state.members.length > 0) {
-      activeUserId = state.members[0].id;
-      localStorage.setItem(ACTIVE_USER_KEY, activeUserId);
-    }
-    sel.innerHTML = "";
-    state.members.forEach(m => {
-      const opt = document.createElement("option");
-      opt.value = m.id;
-      opt.textContent = `Me: ${m.name}${m.isTeamLeader ? " [TL]" : ""}`;
-      if (m.id === activeUserId) opt.selected = true;
-      sel.appendChild(opt);
-    });
-  }
-
-  async function loadState() {
-    try {
-      setSyncStatus("saving");
-      const res = await fetch(`${FIREBASE_DB_URL}/roster.json`, { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
-      if (data && Array.isArray(data.members) && data.members.length > 0) {
-        state = {
-          ...data,
-          members: data.members,
-          shifts: data.shifts || {},
-          ntfyTopic: data.ntfyTopic !== undefined ? data.ntfyTopic : "shiftsync-stn-tl-alerts",
-          adminPin: data.adminPin || DEFAULT_ADMIN_PIN
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } else {
-        const cached = localStorage.getItem(STORAGE_KEY);
-        if (cached) state = JSON.parse(cached);
-        else seedDefaultTeam();
-      }
-      setSyncStatus("");
-    } catch (err) {
-      console.error(err);
-      setSyncStatus("error");
-      const cached = localStorage.getItem(STORAGE_KEY);
-      if (cached) state = JSON.parse(cached);
-      else seedDefaultTeam();
-    }
-    renderAll();
-  }
-
-  async function pollRemote() {
-    if (isSaving || document.hidden) return;
-    try {
-      const res = await fetch(`${FIREBASE_DB_URL}/roster.json`, { cache: "no-store" });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (data && Array.isArray(data.members)) {
-        state = {
-          ...data,
-          members: data.members,
-          shifts: data.shifts || {},
-          ntfyTopic: data.ntfyTopic !== undefined ? data.ntfyTopic : state.ntfyTopic,
-          adminPin: data.adminPin || state.adminPin || DEFAULT_ADMIN_PIN
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        setSyncStatus("");
-        renderAll();
-      }
-    } catch (_) {}
-  }
-
-  async function persistState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    isSaving = true;
-    try {
-      setSyncStatus("saving");
-      const res = await fetch(`${FIREBASE_DB_URL}/roster.json`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(state)
-      });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      setSyncStatus("");
-    } catch (err) {
-      console.error(err);
-      setSyncStatus("error");
-    } finally {
-      isSaving = false;
-    }
-  }
-
-  function seedDefaultTeam() {
-    const todayStr = toDateStr(new Date());
-    state.members = [
-      { id: "u_1", name: "Callum Reid", role: "Shift Supervisor", isTeamLeader: true, leaderId: "" },
-      { id: "u_2", name: "Priya Nair", role: "Cabin Specialist", isTeamLeader: false, leaderId: "u_1" }
-    ];
-    state.shifts = {
-      [`u_1_${todayStr}`]: { type: "on", start: "06:00", end: "14:30", note: "" }
-    };
-  }
-
-  function setViewMode(mode) {
-    viewMode = mode;
-    document.getElementById("btnWeekView").classList.toggle("active", mode === "week");
-    document.getElementById("btnMonthView").classList.toggle("active", mode === "month");
-    document.getElementById("weekContainer").style.display = mode === "week" ? "block" : "none";
-    document.getElementById("monthContainer").style.display = mode === "month" ? "block" : "none";
-    renderCalendar();
-  }
-
-  function navigatePeriod(delta) {
-    if (viewMode === "week") {
-      currentMonday.setDate(currentMonday.getDate() + delta * 7);
-    } else {
-      currentMonthDate = new Date(currentMonthDate.getFullYear(), currentMonthDate.getMonth() + delta, 1);
-    }
-    renderCalendar();
-  }
-
-  function goToday() {
-    const now = new Date();
-    currentMonday = getMonday(now);
-    currentMonthDate = new Date(now.getFullYear(), now.getMonth(), 1);
-    renderCalendar();
-  }
-
-  function renderAll() {
-    renderActiveUserSelect();
-    renderNameCards();
-    renderCalendar();
-    updateSelectBanner();
-  }
-
-  function renderCalendar() {
-    if (viewMode === "week") renderWeekGrid();
-    else renderMonthGrid();
-  }
-
-  function renderNameCards() {
-    const container = document.getElementById("nameCards");
-    const filterLabel = document.getElementById("filterLabel");
-    container.innerHTML = "";
-
-    const allChip = document.createElement("div");
-    allChip.className = "name-card" + (filterMemberId === null ? " selected" : "");
-    allChip.textContent = "All Team";
-    allChip.onclick = () => { filterMemberId = null; renderAll(); };
-    container.appendChild(allChip);
-
-    state.members.forEach((m, idx) => {
-      const card = document.createElement("div");
-      card.className = "name-card" + (filterMemberId === m.id ? " selected" : "");
-      card.onclick = (e) => {
-        if (e.target.dataset.action) return;
-        filterMemberId = filterMemberId === m.id ? null : m.id;
-        renderAll();
-      };
-
-      const tlHtml = m.isTeamLeader ? `<span class="tl-badge">TL</span>` : "";
-      const adminControls = isAdmin
-        ? `<span class="move-btns">
-            <span data-action="up" onclick="moveMember(${idx}, -1)">▲</span>
-            <span data-action="down" onclick="moveMember(${idx}, 1)">▼</span>
-            <span data-action="tl" onclick="toggleTL('${m.id}')">TL</span>
-            <span data-action="del" onclick="removeMember('${m.id}')">✕</span>
-           </span>`
-        : "";
-
-      card.innerHTML = `${tlHtml}<strong>${escapeHtml(m.name)}</strong><span class="role-mini">${escapeHtml(m.role)}</span>${adminControls}`;
-      container.appendChild(card);
-    });
-
-    const activeMember = state.members.find(m => m.id === filterMemberId);
-    filterLabel.textContent = activeMember ? `Showing: ${activeMember.name}` : "Showing: All";
-  }
-
-  function renderWeekGrid() {
-    const grid = document.getElementById("weekGrid");
-    const periodLabel = document.getElementById("periodLabel");
-    grid.innerHTML = "";
-
-    const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-    const todayStr = toDateStr(new Date());
-
-    const endOfWeek = new Date(currentMonday);
-    endOfWeek.setDate(endOfWeek.getDate() + 6);
-    periodLabel.textContent = `${currentMonday.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} – ${endOfWeek.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
-
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(currentMonday);
-      d.setDate(d.getDate() + i);
-      const dateStr = toDateStr(d);
-
-      const cell = document.createElement("div");
-      cell.className = "day-cell";
-      if (dateStr === todayStr) cell.classList.add("today");
-      if (highlightedDates.has(dateStr)) cell.classList.add("highlighted");
-
-      cell.onclick = () => handleDayTap(dateStr, `${dayNames[i]} ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`);
-
-      const visibleMembers = filterMemberId
-        ? state.members.filter(m => m.id === filterMemberId)
-        : state.members;
-
-      let workersHtml = "";
-      visibleMembers.forEach(m => {
-        const shift = state.shifts[`${m.id}_${dateStr}`];
-        if (!shift || shift.type === "off") return;
-
-        const tlTag = m.isTeamLeader ? "[TL] " : "";
-        const timeStr = shift.type === "on" || shift.type === "ot" || shift.type === "training"
-          ? `${shift.start || "06:00"}–${shift.end || "14:30"}`
-          : shift.type.toUpperCase();
-
-        workersHtml += `
-          <div class="worker-pill type-${escapeHtml(shift.type)}">
-            ${tlTag}${escapeHtml(m.name.split(" ")[0])}
-            <span class="worker-time">${escapeHtml(timeStr)}</span>
-          </div>`;
-      });
-
-      if (!workersHtml) {
-        workersHtml = `<div class="empty-day">Tap to add</div>`;
-      }
-
-      cell.innerHTML = `
-        <div class="day-head">
-          <span>${dayNames[i]}</span>
-          <span class="date-num">${d.getDate()} ${d.toLocaleDateString("en-GB", { month: "short" })}</span>
-        </div>
-        <div class="day-workers">${workersHtml}</div>
-      `;
-      grid.appendChild(cell);
-    }
-  }
-
-  function renderMonthGrid() {
-    const grid = document.getElementById("monthGrid");
-    const periodLabel = document.getElementById("periodLabel");
-    grid.innerHTML = "";
-
-    const year = currentMonthDate.getFullYear();
-    const month = currentMonthDate.getMonth();
-    periodLabel.textContent = currentMonthDate.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-
-    const firstDay = new Date(year, month, 1);
-    const startOffset = (firstDay.getDay() + 6) % 7;
-    const startDate = new Date(year, month, 1 - startOffset);
-    const todayStr = toDateStr(new Date());
-
-    const visibleMembers = filterMemberId
-      ? state.members.filter(m => m.id === filterMemberId)
-      : state.members;
-
-    for (let i = 0; i < 42; i++) {
-      const d = new Date(startDate);
-      d.setDate(d.getDate() + i);
-      const dateStr = toDateStr(d);
-
-      const cell = document.createElement("div");
-      cell.className = "month-cell";
-      if (d.getMonth() !== month) cell.classList.add("other-month");
-      if (dateStr === todayStr) cell.classList.add("today");
-      if (highlightedDates.has(dateStr)) cell.classList.add("highlighted");
-
-      cell.onclick = () => handleDayTap(dateStr, d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }));
-
-      let pillsHtml = "";
-      visibleMembers.forEach(m => {
-        const shift = state.shifts[`${m.id}_${dateStr}`];
-        if (!shift || shift.type === "off") return;
-        const shortName = m.name.split(" ")[0];
-        pillsHtml += `<div class="month-pill type-${escapeHtml(shift.type)}">${escapeHtml(shortName)}</div>`;
-      });
-
-      cell.innerHTML = `
-        <div class="month-day-num"><span>${d.getDate()}</span></div>
-        ${pillsHtml}
-      `;
-      grid.appendChild(cell);
-    }
-  }
-
-  function handleDayTap(dateStr, labelText) {
-    if (selectMode) {
-      if (highlightedDates.has(dateStr)) highlightedDates.delete(dateStr);
-      else highlightedDates.add(dateStr);
-      renderCalendar();
-      updateSelectBanner();
-    } else {
-      openDayModal(dateStr, labelText);
-    }
-  }
-
-  /* Multi-Day Select & 4-On / 4-Off */
-  function toggleSelectMode() {
-    selectMode = !selectMode;
-    const btn = document.getElementById("selectModeBtn");
-    btn.classList.toggle("active-mode", selectMode);
-    if (!selectMode) highlightedDates.clear();
-    updateSelectBanner();
-    renderCalendar();
-  }
-
-  function updateSelectBanner() {
-    const banner = document.getElementById("selectBanner");
-    const countText = document.getElementById("selectedCountText");
-    const btnCount = document.getElementById("bulkBtnCount");
-    banner.classList.toggle("show", selectMode);
-    countText.textContent = `Tap calendar days to highlight (${highlightedDates.size} selected)`;
-    btnCount.textContent = highlightedDates.size;
-  }
-
-  function clearHighlighted() {
-    highlightedDates.clear();
-    updateSelectBanner();
-    renderCalendar();
-  }
-
-  function openBulkModal() {
-    populateMemberDropdown("bulkMemberSelect");
-    document.getElementById("bulkPermBadge").textContent = isAdmin
-      ? "🔓 Admin Mode: Can assign shifts to any team member"
-      : "👤 Standard Mode: Unlock Admin to assign shifts to others";
-    const sorted = Array.from(highlightedDates).sort();
-    document.getElementById("patternStartDate").value = sorted[0] || toDateStr(new Date());
-    document.getElementById("bulkBtnCount").textContent = highlightedDates.size;
-    document.getElementById("bulkModal").classList.add("open");
-  }
-
-  async function applyHighlightedDays() {
-    if (highlightedDates.size === 0) {
-      alert("Tap at least one day on the calendar first to highlight it.");
-      return;
-    }
-    const memberId = document.getElementById("bulkMemberSelect").value;
-    if (!canEditMember(memberId)) {
-      alert("Unlock Admin first to edit another team member's shifts.");
-      return;
-    }
-    const type = document.getElementById("bulkStatusSelect").value;
-    const start = document.getElementById("bulkStart").value;
-    const end = document.getElementById("bulkEnd").value;
-
-    const sortedDates = Array.from(highlightedDates).sort();
-    sortedDates.forEach(dateStr => {
-      const key = `${memberId}_${dateStr}`;
-      if (type === "off") delete state.shifts[key];
-      else state.shifts[key] = { type, start, end, note: "" };
-    });
-
-    closeModal("bulkModal");
-    highlightedDates.clear();
-    selectMode = false;
-    document.getElementById("selectModeBtn").classList.remove("active-mode");
-    renderAll();
-    await persistState();
-
-    if (type === "sick" || type === "leave") {
-      await notifyTeamLeaders(memberId, type, sortedDates.join(", "), "");
-    }
-  }
-
-  async function generate4On4Off() {
-    const startVal = document.getElementById("patternStartDate").value;
-    if (!startVal) {
-      alert("Choose a starting date first.");
-      return;
-    }
-    const memberId = document.getElementById("bulkMemberSelect").value;
-    if (!canEditMember(memberId)) {
-      alert("Unlock Admin first to edit another team member's shifts.");
-      return;
-    }
-    const type = document.getElementById("bulkStatusSelect").value === "off" ? "on" : document.getElementById("bulkStatusSelect").value;
-    const start = document.getElementById("bulkStart").value;
-    const end = document.getElementById("bulkEnd").value;
-    const cycles = parseInt(document.getElementById("patternCycles").value, 10) || 4;
-
-    const baseDate = new Date(startVal + "T00:00:00");
-    const totalDays = cycles * 8;
-
-    for (let i = 0; i < totalDays; i++) {
-      const d = new Date(baseDate);
-      d.setDate(d.getDate() + i);
-      const dateStr = toDateStr(d);
-      const key = `${memberId}_${dateStr}`;
-      const isWorkingDay = (i % 8) < 4;
-
-      if (isWorkingDay) {
-        state.shifts[key] = { type, start, end, note: "4-on/4-off" };
-      } else {
-        delete state.shifts[key];
-      }
-    }
-
-    currentMonday = getMonday(baseDate);
-    currentMonthDate = new Date(baseDate.getFullYear(), baseDate.getMonth(), 1);
-    closeModal("bulkModal");
-    highlightedDates.clear();
-    selectMode = false;
-    document.getElementById("selectModeBtn").classList.remove("active-mode");
-    renderAll();
-    await persistState();
-  }
-
-  /* Single Day Edit Modal */
-  function openDayModal(dateStr, titleText) {
-    activeModalDate = dateStr;
-    document.getElementById("dayModalTitle").textContent = titleText;
-    document.getElementById("dayPermBadge").textContent = isAdmin
-      ? "🔓 Admin Mode: Tap Edit on any person below to modify their shift"
-      : "👤 Standard Mode: Unlock Admin to edit other people's shifts";
-    populateMemberDropdown("editMemberSelect");
-    preloadMemberShiftForDay();
-    renderDayShiftList();
-    document.getElementById("dayModal").classList.add("open");
-  }
-
-  function loadMemberIntoDayForm(memberId) {
-    const sel = document.getElementById("editMemberSelect");
-    sel.value = memberId;
-    preloadMemberShiftForDay();
-  }
-
-  function preloadMemberShiftForDay() {
-    const memberId = document.getElementById("editMemberSelect").value;
-    const existing = state.shifts[`${memberId}_${activeModalDate}`];
-    if (existing) {
-      document.getElementById("editStatusSelect").value = existing.type || "on";
-      document.getElementById("editStart").value = existing.start || "06:00";
-      document.getElementById("editEnd").value = existing.end || "14:30";
-      document.getElementById("editNote").value = existing.note || "";
-    } else {
-      document.getElementById("editStatusSelect").value = "on";
-      document.getElementById("editStart").value = "06:00";
-      document.getElementById("editEnd").value = "14:30";
-      document.getElementById("editNote").value = "";
-    }
-  }
-
-  function renderDayShiftList() {
-    const list = document.getElementById("dayShiftList");
-    list.innerHTML = "";
-    let count = 0;
-
-    state.members.forEach(m => {
-      const shift = state.shifts[`${m.id}_${activeModalDate}`];
-      if (!shift || shift.type === "off") return;
-      count++;
-      const allowed = canEditMember(m.id);
-      const row = document.createElement("div");
-      row.className = "day-shift-row";
-      row.innerHTML = `
-        <div>
-          <strong>${escapeHtml(m.name)}</strong> (${escapeHtml(shift.type.toUpperCase())})
-          <div style="font-size:0.7rem; color:var(--muted);">${escapeHtml(shift.start)}–${escapeHtml(shift.end)} ${escapeHtml(shift.note || "")}</div>
-        </div>
-        <div class="row-actions">
-          ${allowed ? `<button onclick="loadMemberIntoDayForm('${m.id}')">Edit</button>` : ""}
-          ${allowed ? `<button class="danger" onclick="clearSingleShift('${m.id}')">Remove</button>` : `<span style="font-size:0.68rem; color:var(--muted);">Locked</span>`}
-        </div>
-      `;
-      list.appendChild(row);
-    });
-
-    if (count === 0) {
-      list.innerHTML = `<div style="font-size:0.78rem; color:var(--muted);">No shifts scheduled on this day yet.</div>`;
-    }
-  }
-
-  async function saveSingleDayShift() {
-    const memberId = document.getElementById("editMemberSelect").value;
-    if (!canEditMember(memberId)) {
-      alert("Unlock Admin first to edit another team member's shift.");
-      return;
-    }
-    const type = document.getElementById("editStatusSelect").value;
-    const start = document.getElementById("editStart").value;
-    const end = document.getElementById("editEnd").value;
-    const note = document.getElementById("editNote").value.trim();
-    const trainingTitle = type === "training" ? (document.getElementById("editTrainingTitle")?.value.trim() || "") : "";
-
-    const key = `${memberId}_${activeModalDate}`;
-    const prevType = state.shifts[key] ? state.shifts[key].type : "";
-
-    if (type === "off") delete state.shifts[key];
-    else state.shifts[key] = { type, start, end, note, trainingTitle };
-
-    renderDayShiftList();
-    renderCalendar();
-    await persistState();
-
-    if ((type === "sick" || type === "leave") && prevType !== type) {
-      await notifyTeamLeaders(memberId, type, activeModalDate, note);
-    }
-  }
-
-  async function clearSingleShift(memberId) {
-    if (!canEditMember(memberId)) {
-      alert("Unlock Admin first to remove another team member's shift.");
-      return;
-    }
-    delete state.shifts[`${memberId}_${activeModalDate}`];
-    renderDayShiftList();
-    renderCalendar();
-    await persistState();
-  }
-
-  function populateMemberDropdown(selectId) {
-    const sel = document.getElementById(selectId);
-    sel.innerHTML = "";
-    const editableList = getEditableMembers();
-    editableList.forEach(m => {
-      const opt = document.createElement("option");
-      opt.value = m.id;
-      opt.textContent = `${m.name}${m.isTeamLeader ? " [TL]" : ""} — ${m.role}`;
-      if (filterMemberId && m.id === filterMemberId) opt.selected = true;
-      sel.appendChild(opt);
-    });
-  }
-
-  /* Join & Admin */
-  async function inviteTeam() { const u = window.location.origin + window.location.pathname; const t = "Join our ShiftSync team roster! Open the link, tap + Join to add your name, and install it to your home screen: " + u; if (navigator.share) { try { await navigator.share({ title: "ShiftSync Team Roster", text: t, url: u }); return; } catch (e) { if (e.name === "AbortError") return; } } try { await navigator.clipboard.writeText(t); alert("Invite link copied! Paste into WhatsApp or SMS:\n\n" + u); } catch (_) { prompt("Copy and share this ShiftSync link:", u); } }
-
-  function openJoinModal() {
-    document.getElementById("joinModal").classList.add("open");
-  }
-
-  async function addTeamMember() {
-    const name = document.getElementById("regName").value.trim();
-    const role = document.getElementById("regRole").value.trim();
-    const isTeamLeader = document.getElementById("regIsTL").checked;
-    if (!name || !role) {
-      alert("Please enter both Full Name and Job Title.");
-      return;
-    }
-    const newId = "u_" + Date.now();
-    state.members.push({
-      id: newId,
-      name,
-      role,
-      isTeamLeader,
-      leaderId: ""
-    });
-    setActiveUser(newId);
-    document.getElementById("regName").value = "";
-    document.getElementById("regRole").value = "";
-    document.getElementById("regIsTL").checked = false;
-    closeModal("joinModal");
-    renderAll();
-    await persistState();
-  }
-
-  function openAdminModal() {
-    document.getElementById("adminLockedView").style.display = isAdmin ? "none" : "block";
-    document.getElementById("adminUnlockedView").style.display = isAdmin ? "block" : "none";
-    document.getElementById("ntfyTopicInput").value = state.ntfyTopic || "";
-    document.getElementById("adminModal").classList.add("open");
-  }
-
-  function togglePwVis(inputId) {
-    const inp = document.getElementById(inputId);
-    inp.type = inp.type === "password" ? "text" : "password";
-  }
-
-  function unlockAdmin() {
-    const val = document.getElementById("adminPinInput").value.trim();
-    const expected = state.adminPin || DEFAULT_ADMIN_PIN;
-    if (val === expected) {
-      isAdmin = true;
-      document.getElementById("adminPinInput").value = "";
-      const btn = document.getElementById("adminBtn");
-      btn.textContent = "🔓 Admin";
-      btn.classList.add("admin-open");
-      closeModal("adminModal");
-      renderAll();
-    } else {
-      alert("Incorrect Admin PIN / Password.");
-    }
-  }
-
-  function lockAdmin() {
-    isAdmin = false;
-    const btn = document.getElementById("adminBtn");
-    btn.textContent = "🔒 Admin";
-    btn.classList.remove("admin-open");
-    closeModal("adminModal");
-    renderAll();
-  }
-
-  async function moveMember(idx, dir) {
-    const target = idx + dir;
-    if (target < 0 || target >= state.members.length) return;
-    const temp = state.members[idx];
-    state.members[idx] = state.members[target];
-    state.members[target] = temp;
-    renderAll();
-    await persistState();
-  }
-
-  async function toggleTL(id) {
-    const m = state.members.find(x => x.id === id);
-    if (m) m.isTeamLeader = !m.isTeamLeader;
-    renderAll();
-    await persistState();
-  }
-
-  async function removeMember(id) {
-    if (!confirm("Remove this team member?")) return;
-    state.members = state.members.filter(x => x.id !== id);
-    if (filterMemberId === id) filterMemberId = null;
-    renderAll();
-    await persistState();
-  }
-
-  async function loadDemoTeam() {
-    seedDefaultTeam();
-    closeModal("adminModal");
-    renderAll();
-    await persistState();
-  }
-
-  function closeModal(id) {
-    document.getElementById(id).classList.remove("open");
-  }
-
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js?v=12").then(r => r.update()).catch(() => {});
-  }
-
-  setInterval(pollRemote, POLL_MS);
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) pollRemote();
+const FIREBASE_DB_URL = "https://siftsync-af39b-default-rtdb.europe-west1.firebasedatabase.app";
+const STORAGE_KEY = "shiftsync_v1_state";
+const ACTIVE_USER_KEY = "shiftsync_active_user";
+const PENDING = "shiftsync_pending";
+
+let state = { members: [], shifts: {}, ntfyTopic: "shiftsync-stn-tl-alerts", adminPin: "1234" };
+let activeUserId = localStorage.getItem(ACTIVE_USER_KEY) || "";
+let ready = false, synced = null, chain = Promise.resolve(), edits = 0;
+let viewMode = "week", currentMonday = getMonday(new Date()), currentMonthDate = new Date();
+currentMonthDate.setDate(1);
+let filterMemberId = null, isAdmin = false, selectMode = false, activeModalDate = null;
+const highlightedDates = new Set();
+
+const el = id => document.getElementById(id);
+const copy = o => JSON.parse(JSON.stringify(o));
+const pending = () => JSON.parse(localStorage.getItem(PENDING) || "{}");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const shortDate = d => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+
+function getMonday(d) {
+  const x = new Date(d);
+  x.setDate(x.getDate() - (x.getDay() + 6) % 7);
+  x.setHours(0, 0, 0, 0);
+  return x;
+}
+function toDateStr(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function setSyncStatus(s) { el("syncDot").className = "sync-dot " + s; }
+
+/* Saving and syncing */
+function diff() {
+  const p = {};
+  if (!synced) return p;
+  ["members", "ntfyTopic", "adminPin"].forEach(k => {
+    if (JSON.stringify(state[k]) !== JSON.stringify(synced[k])) p[k] = state[k];
   });
+  new Set([...Object.keys(state.shifts), ...Object.keys(synced.shifts)]).forEach(k => {
+    if (JSON.stringify(state.shifts[k]) !== JSON.stringify(synced.shifts[k]))
+      p["shifts/" + k] = state.shifts[k] || null;
+  });
+  return p;
+}
 
-  loadState();
+async function flush() {
+  const p = { ...pending(), ...diff() };
+  if (!Object.keys(p).length) return true;
+  const sent = copy(state);
+  localStorage.setItem(PENDING, JSON.stringify(p));
+  try {
+    setSyncStatus("saving");
+    const res = await fetch(`${FIREBASE_DB_URL}/roster.json`, { method: "PATCH", body: JSON.stringify(p) });
+    if (!res.ok) throw new Error(res.status);
+    synced = sent;
+    localStorage.removeItem(PENDING);
+    setSyncStatus("");
+    return true;
+  } catch (e) { setSyncStatus("error"); return false; }
+}
+
+function persistState() {
+  if (!ready) {
+    alert("Not connected yet, so this change was not saved. Please try again shortly.");
+    return Promise.reject(new Error("not loaded"));
+  }
+  edits++;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  return (chain = chain.then(flush));
+}
+
+async function sync() {
+  if (document.hidden) return;
+  if (ready && !(await (chain = chain.then(flush)))) return;
+  const before = edits;
+  try {
+    const res = await fetch(`${FIREBASE_DB_URL}/roster.json`, { cache: "no-store" });
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    if (before !== edits) return;
+    if (data && data.members) {
+      state = { ...state, ...data, shifts: data.shifts || {},
+        members: Object.values(data.members).filter(m => m && /^[\w-]+$/.test(m.id)) };
+      synced = copy(state);
+      Object.entries(pending()).forEach(([k, v]) => {
+        if (!k.startsWith("shifts/")) state[k] = v;
+        else if (v) state.shifts[k.slice(7)] = v;
+        else delete state.shifts[k.slice(7)];
+      });
+    } else {
+      synced = { members: [], shifts: {} };
+      seedDefaultTeam();
+    }
+    ready = true;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    setSyncStatus("");
+    renderAll();
+  } catch (e) { setSyncStatus("error"); }
+}
+
+function seedDefaultTeam() {
+  state.members = [
+    { id: "u_1", name: "Callum Reid", role: "Shift Supervisor", isTeamLeader: true, leaderId: "" },
+    { id: "u_2", name: "Priya Nair", role: "Cabin Specialist", isTeamLeader: false, leaderId: "u_1" }
+  ];
+  state.shifts = {};
+}
+
+/* Alerts */
+async function sendNtfy(topic, title, message, priority) {
+  const res = await fetch("https://ntfy.sh/", { method: "POST", body: JSON.stringify({ topic, title, message, priority }) });
+  if (!res.ok) throw new Error(res.status);
+}
+async function notifyTeamLeaders(id, type, dates, note) {
+  if (!state.ntfyTopic || !dates || !["sick", "leave"].includes(type)) return;
+  const name = state.members.find(m => m.id === id)?.name || "Team member";
+  const label = type === "sick" ? "SICK" : "ANNUAL LEAVE";
+  try {
+    await sendNtfy(state.ntfyTopic, `ShiftSync: ${name} - ${label}`,
+      `${name} logged ${label} for ${dates}. ${note}`, type === "sick" ? 4 : 3);
+  } catch (e) { alert("The alert did not send. Please tell your Team Leader directly."); }
+}
+
+/* Drawing the screen */
+function renderAll() {
+  if (!state.members.some(m => m.id === activeUserId) && state.members[0]) setActiveUser(state.members[0].id);
+  el("activeUserSelect").innerHTML = state.members.map(m =>
+    `<option value="${m.id}" ${m.id === activeUserId ? "selected" : ""}>Me: ${esc(m.name)}</option>`).join("");
+  renderNameCards();
+  renderCalendar();
+  updateSelectBanner();
+}
+
+function renderNameCards() {
+  el("nameCards").innerHTML = `<div class="name-card ${filterMemberId ? "" : "selected"}" onclick="setFilter(null)">All Team</div>` +
+    state.members.map((m, i) => `<div class="name-card ${filterMemberId === m.id ? "selected" : ""}" onclick="setFilter('${m.id}')">
+      ${m.isTeamLeader ? '<span class="tl-badge">TL</span>' : ""}<strong>${esc(m.name)}</strong><span class="role-mini">${esc(m.role)}</span>
+      ${isAdmin ? `<span class="move-btns" onclick="event.stopPropagation()"><span onclick="moveMember(${i},-1)">▲</span><span onclick="moveMember(${i},1)">▼</span><span onclick="toggleTL('${m.id}')">TL</span><span onclick="removeMember('${m.id}')">✕</span></span>` : ""}
+    </div>`).join("");
+  el("filterLabel").textContent = "Showing: " + (state.members.find(m => m.id === filterMemberId)?.name || "All");
+}
+function setFilter(id) {
+  filterMemberId = filterMemberId === id ? null : id;
+  renderAll();
+}
+
+function renderCalendar() {
+  const week = viewMode === "week";
+  const grid = el(week ? "weekGrid" : "monthGrid");
+  const start = week ? currentMonday : getMonday(currentMonthDate);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 6);
+  el("periodLabel").textContent = week ? `${shortDate(start)} – ${shortDate(end)}`
+    : currentMonthDate.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  grid.innerHTML = "";
+  for (let i = 0; i < (week ? 7 : 42); i++) {
+    const d = new Date(start);
+    d.setDate(d.getDate() + i);
+    const date = toDateStr(d);
+    const pills = state.members.filter(m => !filterMemberId || m.id === filterMemberId).map(m => {
+      const s = state.shifts[`${m.id}_${date}`];
+      if (!s || s.type === "off") return "";
+      const name = esc(m.name.split(" ")[0]);
+      if (!week) return `<div class="month-pill type-${esc(s.type)}">${name}</div>`;
+      const time = ["sick", "leave"].includes(s.type) ? s.type.toUpperCase() : `${s.start}–${s.end}`;
+      return `<div class="worker-pill type-${esc(s.type)}">${m.isTeamLeader ? "[TL] " : ""}${name}
+        <span class="worker-time">${esc(time)}</span><span class="train-title-pill">${esc(s.trainingTitle)}</span></div>`;
+    }).join("");
+    const cell = document.createElement("div");
+    cell.className = (week ? "day-cell" : "month-cell") +
+      (!week && d.getMonth() !== currentMonthDate.getMonth() ? " other-month" : "") +
+      (date === toDateStr(new Date()) ? " today" : "") + (highlightedDates.has(date) ? " highlighted" : "");
+    cell.innerHTML = week
+      ? `<div class="day-head">${shortDate(d)}</div>${pills || '<div class="empty-day">Tap to add</div>'}`
+      : `<small>${d.getDate()}</small>${pills}`;
+    cell.onclick = () => handleDayTap(date, shortDate(d));
+    grid.appendChild(cell);
+  }
+}
+/* Navigation and selection */
+function setViewMode(mode) {
+  viewMode = mode;
+  el("btnWeekView").classList.toggle("active", mode === "week");
+  el("btnMonthView").classList.toggle("active", mode === "month");
+  el("weekContainer").style.display = mode === "week" ? "block" : "none";
+  el("monthContainer").style.display = mode === "month" ? "block" : "none";
+  renderCalendar();
+}
+function navigatePeriod(n) {
+  if (viewMode === "week") currentMonday.setDate(currentMonday.getDate() + n * 7);
+  else currentMonthDate.setMonth(currentMonthDate.getMonth() + n);
+  renderCalendar();
+}
+function goToday(date = new Date()) {
+  currentMonday = getMonday(date);
+  currentMonthDate = new Date(date.getFullYear(), date.getMonth(), 1);
+  renderCalendar();
+}
+function handleDayTap(date, label) {
+  if (!selectMode) return openDayModal(date, label);
+  highlightedDates.has(date) ? highlightedDates.delete(date) : highlightedDates.add(date);
+  renderCalendar();
+  updateSelectBanner();
+}
+function updateSelectBanner() {
+  el("selectBanner").classList.toggle("show", selectMode);
+  el("selectModeBtn").classList.toggle("active-mode", selectMode);
+  el("selectedCountText").textContent = `Tap days to highlight (${highlightedDates.size} selected)`;
+  el("bulkBtnCount").textContent = highlightedDates.size;
+}
+function toggleSelectMode() {
+  selectMode = !selectMode;
+  highlightedDates.clear();
+  updateSelectBanner();
+  renderCalendar();
+}
+function clearHighlighted() {
+  highlightedDates.clear();
+  updateSelectBanner();
+  renderCalendar();
+}
+
+/* Editing shifts */
+function canEditMember(id) {
+  if (isAdmin || id === activeUserId) return true;
+  const me = state.members.find(m => m.id === activeUserId);
+  const t = state.members.find(m => m.id === id);
+  return !!(me?.isTeamLeader && t && (!t.leaderId || t.leaderId === me.id));
+}
+function populateMemberDropdown(selectId) {
+  el(selectId).innerHTML = state.members.filter(m => canEditMember(m.id)).map(m =>
+    `<option value="${m.id}">${esc(m.name)} — ${esc(m.role)}</option>`).join("");
+  const preferred = filterMemberId || activeUserId;
+  if (canEditMember(preferred)) el(selectId).value = preferred;
+}
+function toggleTraining(p) {
+  el(p + "TrainingWrap").style.display = el(p + "StatusSelect").value === "training" ? "block" : "none";
+}
+function makeShift(p, type, note) {
+  return { type, note, start: el(p + "Start").value, end: el(p + "End").value,
+    trainingTitle: type === "training" ? el(p + "TrainingTitle").value.trim() : "" };
+}
+function openBulkModal() {
+  populateMemberDropdown("bulkMemberSelect");
+  el("bulkPermBadge").textContent = isAdmin ? "Admin mode" : "Standard mode";
+  el("patternStartDate").value = [...highlightedDates].sort()[0] || toDateStr(new Date());
+  el("bulkModal").classList.add("open");
+}
+async function finishBulk(id, type, dates) {
+  closeModal("bulkModal");
+  selectMode = false;
+  highlightedDates.clear();
+  renderAll();
+  await persistState();
+  await notifyTeamLeaders(id, type, dates.join(", "), "");
+}
+async function applyHighlightedDays() {
+  const id = el("bulkMemberSelect").value, type = el("bulkStatusSelect").value;
+  const dates = [...highlightedDates].sort();
+  if (!dates.length || !canEditMember(id)) return alert("Highlight some days and choose a person you can edit.");
+  dates.forEach(d => {
+    if (type === "off") delete state.shifts[`${id}_${d}`];
+    else state.shifts[`${id}_${d}`] = makeShift("bulk", type, "");
+  });
+  await finishBulk(id, type, dates);
+}
+async function generate4On4Off() {
+  const from = el("patternStartDate").value, id = el("bulkMemberSelect").value;
+  if (!from || !canEditMember(id)) return alert("Choose a start date and a person you can edit.");
+  const type = el("bulkStatusSelect").value === "off" ? "on" : el("bulkStatusSelect").value;
+  const added = [];
+  for (let i = 0; i < el("patternCycles").value * 8; i++) {
+    const d = new Date(from + "T00:00:00");
+    d.setDate(d.getDate() + i);
+    const date = toDateStr(d), key = `${id}_${date}`, old = state.shifts[key]?.type;
+    if (["leave", "sick", "training"].includes(old)) continue;
+    if (i % 8 < 4) {
+      state.shifts[key] = makeShift("bulk", type, "4-on/4-off");
+      added.push(date);
+    } else if (old === "on") delete state.shifts[key];
+  }
+  goToday(new Date(from + "T00:00:00"));
+  await finishBulk(id, type, added);
+}
+function openDayModal(date, title) {
+  activeModalDate = date;
+  el("dayModalTitle").textContent = title;
+  el("dayPermBadge").textContent = isAdmin ? "Admin mode" : "Standard mode";
+  populateMemberDropdown("editMemberSelect");
+  preloadMemberShiftForDay();
+  renderDayShiftList();
+  el("dayModal").classList.add("open");
+}
+function preloadMemberShiftForDay() {
+  const s = state.shifts[`${el("editMemberSelect").value}_${activeModalDate}`] || {};
+  el("editStatusSelect").value = s.type || "on";
+  el("editStart").value = s.start || "06:00";
+  el("editEnd").value = s.end || "14:30";
+  el("editNote").value = s.note || "";
+  el("editTrainingTitle").value = s.trainingTitle || "";
+  toggleTraining("edit");
+}
+function loadMemberIntoDayForm(id) {
+  el("editMemberSelect").value = id;
+  preloadMemberShiftForDay();
+}
+function renderDayShiftList() {
+  el("dayShiftList").innerHTML = state.members.map(m => {
+    const s = state.shifts[`${m.id}_${activeModalDate}`];
+    if (!s) return "";
+    return `<div class="day-shift-row"><div><strong>${esc(m.name)}</strong> (${esc(s.type.toUpperCase())})
+      <div>${esc(s.start)}–${esc(s.end)} ${esc(s.trainingTitle)} ${esc(s.note)}</div></div>
+      ${canEditMember(m.id) ? `<div><button onclick="loadMemberIntoDayForm('${m.id}')">Edit</button> <button class="danger" onclick="clearSingleShift('${m.id}')">Remove</button></div>` : "Locked"}</div>`;
+  }).join("") || '<div class="perm-badge">No shifts on this day yet.</div>';
+}
+async function saveSingleDayShift() {
+  const id = el("editMemberSelect").value, type = el("editStatusSelect").value;
+  if (!canEditMember(id)) return alert("Unlock Admin to edit this person.");
+  const key = `${id}_${activeModalDate}`, prev = state.shifts[key]?.type, date = activeModalDate;
+  const note = el("editNote").value.trim();
+  if (type === "off") delete state.shifts[key];
+  else state.shifts[key] = makeShift("edit", type, note);
+  renderDayShiftList();
+  renderCalendar();
+  await persistState();
+  if (prev !== type) await notifyTeamLeaders(id, type, date, note);
+}
+async function clearSingleShift(id) {
+  if (!canEditMember(id)) return;
+  delete state.shifts[`${id}_${activeModalDate}`];
+  renderDayShiftList();
+  renderCalendar();
+  await persistState();
+}
+
+/* Team and admin */
+function setActiveUser(id) {
+  activeUserId = id;
+  localStorage.setItem(ACTIVE_USER_KEY, id);
+}
+async function inviteTeam() {
+  const url = location.origin + location.pathname;
+  try {
+    if (navigator.share) await navigator.share({ title: "ShiftSync", text: "Join our team roster", url });
+    else { await navigator.clipboard.writeText(url); alert("Invite link copied."); }
+  } catch (e) {
+    if (e.name !== "AbortError") prompt("Copy this link:", url);
+  }
+}
+function openJoinModal() { el("joinModal").classList.add("open"); }
+function closeModal(id) { el(id).classList.remove("open"); }
+async function addTeamMember() {
+  const name = el("regName").value.trim(), role = el("regRole").value.trim();
+  const isTeamLeader = el("regIsTL").checked;
+  if (!name || !role) return alert("Enter a name and job title.");
+  if (isTeamLeader && !isAdmin) return alert("Unlock Admin to add a Team Leader.");
+  const id = "u_" + Date.now();
+  state.members.push({ id, name, role, isTeamLeader, leaderId: "" });
+  setActiveUser(id);
+  el("regName").value = el("regRole").value = "";
+  el("regIsTL").checked = false;
+  closeModal("joinModal");
+  renderAll();
+  await persistState();
+}
+function openAdminModal() {
+  el("adminLockedView").style.display = isAdmin ? "none" : "block";
+  el("adminUnlockedView").style.display = isAdmin ? "block" : "none";
+  el("ntfyTopicInput").value = state.ntfyTopic || "";
+  el("adminModal").classList.add("open");
+}
+function togglePwVis(id) { el(id).type = el(id).type === "password" ? "text" : "password"; }
+function setAdmin(on) {
+  isAdmin = on;
+  el("adminBtn").textContent = on ? "🔓 Admin" : "🔒 Admin";
+  el("adminBtn").classList.toggle("admin-open", on);
+  closeModal("adminModal");
+  renderAll();
+}
+function unlockAdmin() {
+  if (el("adminPinInput").value.trim() !== String(state.adminPin)) return alert("Incorrect PIN.");
+  el("adminPinInput").value = "";
+  setAdmin(true);
+}
+function lockAdmin() { setAdmin(false); }
+async function changeAdminPassword() {
+  const pin = el("newAdminPinInput").value.trim();
+  if (pin.length < 4) return alert("Use at least 4 characters.");
+  state.adminPin = pin;
+  el("newAdminPinInput").value = "";
+  alert(await persistState() ? "Password updated." : "Not synced yet. It will retry.");
+}
+async function saveNtfyTopic() {
+  state.ntfyTopic = el("ntfyTopicInput").value.trim().replace(/\s+/g, "-");
+  alert(await persistState() ? "Topic saved." : "Not synced yet. It will retry.");
+}
+async function sendTestNtfy() {
+  const topic = el("ntfyTopicInput").value.trim().replace(/\s+/g, "-");
+  if (!topic) return alert("Enter a topic first.");
+  try { await sendNtfy(topic, "ShiftSync Test", "Alerts are working.", 4); alert("Test sent."); }
+  catch (e) { alert("The test did not send."); }
+}
+async function moveMember(i, n) {
+  const list = state.members;
+  if (!list[i + n]) return;
+  [list[i], list[i + n]] = [list[i + n], list[i]];
+  renderAll();
+  await persistState();
+}
+async function toggleTL(id) {
+  const m = state.members.find(x => x.id === id);
+  m.isTeamLeader = !m.isTeamLeader;
+  renderAll();
+  await persistState();
+}
+async function removeMember(id) {
+  if (!confirm("Remove this team member?")) return;
+  state.members = state.members.filter(x => x.id !== id);
+  if (filterMemberId === id) filterMemberId = null;
+  renderAll();
+  await persistState();
+}
+async function loadDemoTeam() {
+  if (!confirm("Replace the whole team and all shifts for everyone?")) return;
+  seedDefaultTeam();
+  closeModal("adminModal");
+  renderAll();
+  await persistState();
+}
+
+/* Start */
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=13").catch(() => {});
+const cached = localStorage.getItem(STORAGE_KEY);
+if (cached) state = JSON.parse(cached);
+renderAll();
+sync();
+setInterval(sync, 12000);
+document.addEventListener("visibilitychange", sync);
 </script>
 </body>
 </html>
