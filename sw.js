@@ -1,4 +1,4 @@
-const CACHE_NAME = "shiftsync-v11";
+const CACHE_NAME = "shiftsync-v12";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

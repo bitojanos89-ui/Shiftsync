@@ -605,8 +605,7 @@
       </div>
       <div class="field">
         <label>Status</label>
-        <select id="editStatusSelect">
-      <div id="editTrainingWrap" style="display:none; margin-top:8px;"><label style="font-size:12px; color:#93c5fd; display:block; margin-bottom:4px;">Training Title</label><input id="editTrainingTitle" type="text" placeholder="e.g. Deicing refresher training" style="width:100%;" /></div>
+        <select id="editStatusSelect" onchange="document.getElementById(x27editTrainingWrapx27).style.display=this.value===x27trainingx27?x27blockx27:x27nonex27">
           <option value="on">Green — On Shift</option>
           <option value="ot">Purple — Available for O/T</option>
           <option value="training">Blue — Training</option>
@@ -628,6 +627,7 @@
       <div class="field">
         <label>Note (optional)</label>
         <input type="text" id="editNote" placeholder="e.g. Early turnaround, reason for sick/leave..." />
+      <div id="editTrainingWrap" style="display:none; margin-top:8px;"><label style="font-size:12px; color:#93c5fd; display:block; margin-bottom:4px;">Training Title</label><input id="editTrainingTitle" type="text" placeholder="e.g. Deicing refresher training" style="width:100%;" /></div>
       </div>
       <div style="display:flex; gap:6px; justify-content:flex-end;">
         <button onclick="closeModal('dayModal')">Close</button>
@@ -652,8 +652,7 @@
       </div>
       <div class="field">
         <label>Shift Status</label>
-        <select id="bulkStatusSelect">
-      <div id="bulkTrainingWrap" style="display:none; margin-top:8px;"><label style="font-size:12px; color:#93c5fd; display:block; margin-bottom:4px;">Training Title</label><input id="bulkTrainingTitle" type="text" placeholder="e.g. Deicing refresher training" style="width:100%;" /></div>
+        <select id="bulkStatusSelect" onchange="document.getElementById(x27bulkTrainingWrapx27).style.display=this.value===x27trainingx27?x27blockx27:x27nonex27">
           <option value="on">Green — On Shift</option>
           <option value="ot">Purple — Available for O/T</option>
           <option value="training">Blue — Training</option>
@@ -1328,12 +1327,6 @@
   }
 
   /* Single Day Edit Modal */
-  function toggleTrainingTitleField(prefix) {
-    const sel = document.getElementById(prefix + "StatusSelect");
-    const wrap = document.getElementById(prefix + "TrainingWrap");
-    if (sel && wrap) wrap.style.display = sel.value === "training" ? "block" : "none";
-  }
-
   function openDayModal(dateStr, titleText) {
     activeModalDate = dateStr;
     document.getElementById("dayModalTitle").textContent = titleText;
@@ -1555,7 +1548,7 @@
   }
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js?v=11").then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register("sw.js?v=12").then(r => r.update()).catch(() => {});
   }
 
   setInterval(pollRemote, POLL_MS);
